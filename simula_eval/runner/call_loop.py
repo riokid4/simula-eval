@@ -34,8 +34,8 @@ def _next_caller_utterance(
     )
     convo = "\n".join(f"{h['role'].upper()}: {h['text']}" for h in history)
     user = f"Conversation so far:\n{convo}\n\nWhat do you say next?"
-    reply = caller_llm.complete(system=system, user=user, temperature=0.7, max_tokens=160)
-    return reply.strip().strip('"')
+    reply = caller_llm.complete(system=system, user=user, temperature=0.7, max_tokens=1024)
+    return (reply or "Could you please repeat that?").strip().strip('"')
 
 
 def run_voice_call(

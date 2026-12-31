@@ -101,9 +101,22 @@ class OpenAICompatClient:
 
                 resp.raise_for_status()
                 data = resp.json()
-                content = data["choices"][0]["message"]["content"]
+                message = data["choices"][0]["message"]
+                content = message.get("content")
+                if not content:
+                    reasoning = message.get("reasoning_content")
+                    if reasoning and attempt == self.max_retries:
+                        content = reasoning
+                    else:
+                        # Reasoning models can return content=None when max_tokens is too tight
+                        payload["max_tokens"] = max(int(payload.get("max_tokens", 1024)) * 2, 1024)
+                        last_err = RuntimeError("LLM returned empty/null content (likely exhausted max_tokens on reasoning)")
+                        if attempt < self.max_retries:
+                            time.sleep(self.min_backoff)
+                            continue
+                        content = ""
                 latency_ms = (time.perf_counter() - t0) * 1000.0
-                return content, latency_ms
+                return str(content), latency_ms
             except (httpx.RequestError, KeyError, IndexError) as exc:
                 last_err = exc
                 if attempt < self.max_retries:

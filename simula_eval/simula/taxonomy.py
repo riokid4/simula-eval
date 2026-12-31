@@ -131,7 +131,8 @@ def _generate_level_plan(
         f"Nodes at current level: {labels}\n"
         "Write a brief consistency plan for expanding the next level."
     )
-    return generator.complete(system=system, user=user, temperature=0.2, max_tokens=200).strip()
+    text = generator.complete(system=system, user=user, temperature=0.2, max_tokens=1024)
+    return (text or f"Expand '{factor}' consistently into specific, realistic voice-agent test cases.").strip()
 
 
 def build_taxonomies(

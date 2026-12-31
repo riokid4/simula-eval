@@ -42,8 +42,8 @@ def _run_audio_judge_if_available(
                 ],
             },
         ]
-        note, _ = audio_judge.chat(messages=messages, temperature=0.1, max_tokens=180)
-        return note.strip()
+        note, _ = audio_judge.chat(messages=messages, temperature=0.1, max_tokens=512)
+        return (note or "").strip() or None
     except Exception as exc:
         return f"Audio judge skipped (fallback to transcript + acoustic metrics): {exc}"
 

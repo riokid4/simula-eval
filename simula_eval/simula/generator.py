@@ -93,7 +93,8 @@ def _complexify(generator: Any, meta_prompt: str, agent_description: str) -> str
         "Return ONLY the upgraded scenario outline as plain text."
     )
     user = f"Agent:\n{agent_description}\n\nOriginal scenario:\n{meta_prompt}"
-    return generator.complete(system=system, user=user, temperature=0.6, max_tokens=500).strip()
+    text = generator.complete(system=system, user=user, temperature=0.6, max_tokens=1200)
+    return (text or meta_prompt).strip()
 
 
 def _materialize_scenario(
