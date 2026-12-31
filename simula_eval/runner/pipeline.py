@@ -67,8 +67,10 @@ def run_full_pipeline(
     # Checkpoint 1: Taxonomy (Algorithm 1)
     tax_path = out / "taxonomy.json"
     if tax_path.exists():
+        print(f"[1/4] Loaded cached taxonomy from {tax_path}", flush=True)
         taxonomies = [Taxonomy.from_dict(d) for d in json.loads(tax_path.read_text(encoding="utf-8"))]
     else:
+        print("[1/4] Building Simula taxonomy (Algorithm 1)...", flush=True)
         taxonomies = build_taxonomies(
             generator=generator,
             critic=critic,
@@ -80,12 +82,15 @@ def run_full_pipeline(
             seed_factors=seed_factors,
         )
         _write_json(tax_path, [t.to_dict() for t in taxonomies])
+        print(f"[1/4] Saved taxonomy ({len(taxonomies)} factors) to {tax_path}", flush=True)
 
     # Checkpoint 2: Scenarios (Algorithm 2)
     scn_path = out / "scenarios.json"
     if scn_path.exists():
+        print(f"[2/4] Loaded cached scenarios from {scn_path}", flush=True)
         scenarios = [VoiceScenario.from_dict(d) for d in json.loads(scn_path.read_text(encoding="utf-8"))]
     else:
+        print(f"[2/4] Generating {target_scenarios} critic-filtered scenarios (Algorithm 2)...", flush=True)
         scenarios = generate_scenarios(
             generator=generator,
             critic=critic,
@@ -96,12 +101,15 @@ def run_full_pipeline(
             max_turns=max_turns,
         )
         _write_json(scn_path, [s.to_dict() for s in scenarios])
+        print(f"[2/4] Saved {len(scenarios)} scenarios to {scn_path}", flush=True)
 
     # Checkpoint 3: Elo Difficulty Tiers (Algorithm 3)
     elo_path = out / "scenarios_elo.json"
     if elo_path.exists():
+        print(f"[3/4] Loaded cached Elo ratings from {elo_path}", flush=True)
         scenarios = [VoiceScenario.from_dict(d) for d in json.loads(elo_path.read_text(encoding="utf-8"))]
     else:
+        print("[3/4] Scoring complexity & computing Elo tiers (Algorithm 3)...", flush=True)
         scenarios = score_scenario_complexity(
             critic=critic,
             scenarios=scenarios,
@@ -110,11 +118,16 @@ def run_full_pipeline(
             appearances_per_item=elo_appearances,
         )
         _write_json(elo_path, [s.to_dict() for s in scenarios])
+        print(f"[3/4] Saved Elo-rated scenarios to {elo_path}", flush=True)
 
     # Step 4 & 5: Real AI-to-AI voice calls + Double-Critic evaluation
     evaluations: list[ScenarioEvaluation] = []
     audio_dir = out / "audio"
     for idx, scn in enumerate(scenarios):
+        print(
+            f"[4/4] Call {idx + 1}/{len(scenarios)}: {scn.title} ({scn.difficulty_tier}, Elo {scn.elo_rating:.0f})...",
+            flush=True,
+        )
         call = run_voice_call(
             scenario=scn,
             target_system_prompt=target_system_prompt,
@@ -133,6 +146,10 @@ def run_full_pipeline(
         ev = ScenarioEvaluation(call=call, verdict=verdict)
         evaluations.append(ev)
         _write_json(out / "call_logs.json", [e.to_dict() for e in evaluations])
+        print(
+            f"      -> {'PASS' if verdict.passed else 'FAIL'} | {call.audio_metrics.duration_sec:.1f}s | WER={call.audio_metrics.avg_stt_wer:.2f}",
+            flush=True,
+        )
 
     # Step 6: Coverage + Report
     coverage_by_depth, blind_spots = compute_level_ratio_coverage(taxonomies, scenarios)

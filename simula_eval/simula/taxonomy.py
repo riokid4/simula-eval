@@ -154,7 +154,8 @@ def build_taxonomies(
     )
 
     taxonomies: list[Taxonomy] = []
-    for factor in factors:
+    for f_idx, factor in enumerate(factors, start=1):
+        print(f"[Taxonomy] Factor {f_idx}/{len(factors)}: {factor}", flush=True)
         root_id = f"{_slug(factor)}_d0"
         root = TaxonomyNode(id=root_id, label=factor, depth=0, description=f"Root factor: {factor}")
         current_level = [root]
@@ -162,6 +163,7 @@ def build_taxonomies(
 
         for d in range(1, max(1, depth) + 1):
             next_level: list[TaxonomyNode] = []
+            print(f"  [Depth {d}/{depth}] Expanding {len(current_level)} node(s)...", flush=True)
             for node in current_level:
                 ancestors = [factor] if node.depth == 0 else [factor, node.label]
                 siblings = [n.label for n in current_level if n.id != node.id]
