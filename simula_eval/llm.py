@@ -148,16 +148,26 @@ class OpenAICompatClient:
         system: str,
         user: str,
         temperature: float = 0.2,
-        max_tokens: int = 2048,
+        max_tokens: int = 4096,
         parse_retries: int = 2,
     ) -> Any:
         prompt = user
+        current_max_tokens = max_tokens
         last_err: Exception | None = None
         for _ in range(parse_retries + 1):
-            raw = self.complete(system=system, user=prompt, temperature=temperature, max_tokens=max_tokens)
+            raw = self.complete(
+                system=system,
+                user=prompt,
+                temperature=temperature,
+                max_tokens=current_max_tokens,
+            )
             try:
                 return extract_json(raw)
             except ValueError as exc:
                 last_err = exc
-                prompt = f"{user}\n\nYour previous reply was not valid JSON. Return ONLY valid JSON matching the schema."
+                current_max_tokens = min(current_max_tokens * 2, 8192)
+                prompt = (
+                    f"{user}\n\nYour previous reply was truncated or not valid JSON. "
+                    "Return ONLY concise valid JSON matching the schema."
+                )
         raise ValueError(f"Failed to obtain valid JSON from {self.model}: {last_err}")

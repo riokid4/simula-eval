@@ -130,6 +130,7 @@ def _critique_scenario(
         "You are a Simula Scenario Critic. Check whether the scenario fulfills ALL required "
         "taxonomy tags, has a clear testable rubric (expected_behavior + policy_checks), "
         "and is realistic for a voice call. "
+        "Keep the explanation concise (1-2 short sentences). "
         "Return ONLY valid JSON: {\"verdict\": \"satisfying\" | \"unsatisfying\", \"explanation\": \"...\"}."
     )
     user = (
@@ -205,6 +206,7 @@ def generate_scenarios(
             raw = _refine_scenario(generator, raw, meta_prompt, explanation)
 
         if not ok:
+            print(f"  [Attempt {attempts}] Scenario rejected by critic, retrying...", flush=True)
             continue
 
         scenario_id = f"scn_{len(accepted) + 1:03d}_{uuid.uuid4().hex[:6]}"
@@ -232,6 +234,10 @@ def generate_scenarios(
                 max_turns=max_turns,
                 complexified=complexified,
             )
+        )
+        print(
+            f"  [Scenario {len(accepted)}/{target_count}] Accepted: {accepted[-1].title} ({audio_cond}, snr={accepted[-1].snr_db:.0f}dB)",
+            flush=True,
         )
 
     return accepted
