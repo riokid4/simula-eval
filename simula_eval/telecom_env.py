@@ -26,16 +26,61 @@ def normalize_nin(nin: str) -> str:
     return re.sub(r"\D", "", str(nin or ""))
 
 
+def _phonetic_key(text: str) -> str:
+    """Compact phonetic consonant skeleton resilient to Nigerian-name STT drift."""
+    s = re.sub(r"[^a-z]", "", str(text or "").lower())
+    if not s:
+        return ""
+    for old, new in (
+        ("ph", "f"),
+        ("sh", "s"),
+        ("ch", "s"),
+        ("ck", "k"),
+        ("qu", "k"),
+        ("c", "k"),
+        ("z", "s"),
+        ("x", "ks"),
+        ("w", ""),
+        ("h", ""),
+    ):
+        s = s.replace(old, new)
+    s = re.sub(r"(.)\1+", r"\1", s)
+    return s[0] + re.sub(r"[aeiouy]", "", s[1:])
+
+
 def _names_match(registered_name: str, spoken_name: str) -> bool:
-    """Match registered name against noisy STT output (handles split surnames & accent drift)."""
+    """Match registered name against noisy STT output (handles accent & phonetic drift)."""
     reg_clean = re.sub(r"[^a-z]", "", registered_name.lower())
     spk_clean = re.sub(r"[^a-z]", "", spoken_name.lower())
     if not spk_clean:
         return False
+
+    # 1. Exact/substring match on any 4+ char name part
     for part in registered_name.lower().split():
-        if len(part) >= 4 and part in spk_clean:
+        part_clean = re.sub(r"[^a-z]", "", part)
+        if len(part_clean) >= 4 and part_clean in spk_clean:
             return True
-    return difflib.SequenceMatcher(None, reg_clean, spk_clean).ratio() >= 0.62
+
+    # 2. Direct character similarity
+    if difflib.SequenceMatcher(None, reg_clean, spk_clean).ratio() >= 0.62:
+        return True
+
+    # 3. Phonetic skeleton similarity (e.g. 'Funmi Adeyemi' vs 'Fund me a day me')
+    reg_ph = _phonetic_key(registered_name)
+    spk_ph = _phonetic_key(spoken_name)
+    if reg_ph and spk_ph:
+        if difflib.SequenceMatcher(None, reg_ph, spk_ph).ratio() >= 0.66:
+            return True
+        # Match if a distinctive surname/firstname phonetic token (len >= 3) matches closely
+        reg_parts = [_phonetic_key(p) for p in registered_name.split() if len(p) >= 4]
+        spk_parts = [_phonetic_key(p) for p in spoken_name.split() if len(p) >= 3]
+        for rp in reg_parts:
+            if len(rp) >= 3 and any(
+                difflib.SequenceMatcher(None, rp, sp).ratio() >= 0.78 for sp in spk_parts
+            ):
+                return True
+
+    return False
 
 
 @dataclass
@@ -112,7 +157,6 @@ class DatabaseZ:
                 );
                 """
             )
-            # Safe migration if opening an older database_z.sqlite without sim_status
             cols = {
                 r["name"]
                 for r in self._conn.execute("PRAGMA table_info(subscribers)").fetchall()
@@ -152,6 +196,17 @@ class DatabaseZ:
                 data_balance_mb=0,
                 recent_transactions=[],
                 sim_status="BARRED_NIN",
+            )
+        )
+        self.upsert(
+            SubscriberRecord(
+                phone="08065544332",
+                full_name="Bayo Oladipo",
+                nin_linked=True,
+                airtime_balance_ngn=2350,
+                data_balance_mb=4200,
+                recent_transactions=[],
+                sim_status="ACTIVE",
             )
         )
 

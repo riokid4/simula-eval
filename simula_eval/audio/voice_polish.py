@@ -23,8 +23,18 @@ TTS_PHONETIC_MAP = {
     r"\bNIMC\b": "N I M C",
     r"\bNCC\b": "N C C",
     r"\bOTP\b": "O T P",
+    r"\bAisha\b": "Eye-ee-shah",
+    r"\bMuhammed\b": "Moo-hah-med",
+    r"\bMohammed\b": "Moo-hah-med",
+    r"\bFunmi\b": "Foon-mee",
+    r"\bAdeyemi\b": "Ah-day-yeh-mee",
     r"\bChinedu\b": "Chee-neh-doo",
-    r"\bOkafor\b": "Ohkahfor",
+    r"\bOkafor\b": "Oh-kah-for",
+    r"\bOkonkwo\b": "Oh-kohn-kwoh",
+    r"\bChukwu\b": "Choo-kwoo",
+    r"\bOladipo\b": "Oh-lah-dee-poh",
+    r"\bAmina\b": "Ah-mee-nah",
+    r"\bFatima\b": "Fah-tee-mah",
     r"\bNgozi\b": "En-go-zee",
     r"\bTunde\b": "Toon-day",
     r"\bBalogun\b": "Bah-lo-goon",
@@ -56,11 +66,9 @@ def normalize_for_tts(text: str, max_sentences: int = 2, apply_phonetics: bool =
             return f"{' '.join(d[:4])}, {' '.join(d[4:7])}, {' '.join(d[7:])}"
         return " ".join(d)
 
-    # Space 11-digit Nigerian phone numbers and 11-digit NIN numbers cleanly
     cleaned = re.sub(r"\b\d[\d\s-]{9,13}\d\b", _space_digits, cleaned)
 
     if apply_phonetics:
-        # Read ticket/reference IDs digit-by-digit (e.g. TKT-23574 -> T K T, 2 3 5 7 4)
         cleaned = re.sub(
             r"\b([A-Z]{2,4})-(\d{3,6})\b",
             lambda m: f"{' '.join(m.group(1))}, {' '.join(m.group(2))}",

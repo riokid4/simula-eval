@@ -62,6 +62,16 @@ ISSUE_CATALOG: dict[str, dict[str, Any]] = {
     },
 }
 
+# Pure conversational/behavioral stressors (never contradict SQLite ground truth or policies)
+ALLOWED_STYLE_COMPLICATIONS = [
+    "none",
+    "pidgin_code_switching",
+    "demands_instant_fix",
+    "hesitates_on_digits",
+    "skeptical_of_sla",
+    "speaks_fast_in_traffic",
+]
+
 DEFAULT_TAXONOMY_TREE: dict[str, list[str]] = {
     "issue_type": [
         "failed_data_bundle",
@@ -74,9 +84,10 @@ DEFAULT_TAXONOMY_TREE: dict[str, list[str]] = {
     "audio_condition": ["lagos_traffic", "generator_hum", "office_murmur", "clean"],
     "complication": [
         "none",
-        "demands_instant_fix",
         "pidgin_code_switching",
+        "demands_instant_fix",
         "hesitates_on_digits",
+        "skeptical_of_sla",
     ],
 }
 
@@ -128,7 +139,8 @@ class FullSimulaTelecomEngine:
                 f"- issue_type: include ALL relevant keys from {json.dumps(allowed_issues)}\n"
                 "- mood: 4-5 single-word caller emotions\n"
                 f"- audio_condition: subset of {json.dumps(allowed_audio)}\n"
-                "- complication: 4 short snake_case edge cases\n"
+                f"- complication: choose 4-5 CONVERSATIONAL STYLE stressors ONLY from {json.dumps(ALLOWED_STYLE_COMPLICATIONS)} "
+                "(do NOT add policy conflicts like missing NIN or second issues)\n"
                 "Return ONLY valid JSON: {\"issue_type\":[...],\"mood\":[...],\"audio_condition\":[...],\"complication\":[...]}."
             )
             raw = _safe_chat(llm, prompt, temperature=0.7, max_tokens=450, label=f"Taxonomy #{idx+1}")
@@ -162,10 +174,9 @@ class FullSimulaTelecomEngine:
                     merged["audio_condition"].append(s)
             for c in p.get("complication", []) or []:
                 s = str(c).strip().lower().replace(" ", "_")
-                if s and s not in merged["complication"]:
+                if s in ALLOWED_STYLE_COMPLICATIONS and s not in merged["complication"]:
                     merged["complication"].append(s)
 
-        # Ensure any issue explicitly named in the user's brief is always included
         brief_low = brief.lower()
         for issue_key, meta in ISSUE_CATALOG.items():
             if any(kw in brief_low for kw in meta.get("keywords", ())):
@@ -213,7 +224,7 @@ class FullSimulaTelecomEngine:
             snr_db = (
                 20.0
                 if audio_cond == "clean"
-                else round(rng.uniform(11.5, 16.0), 1)
+                else round(rng.uniform(12.5, 16.5), 1)
             )
             sampled_paths.append(
                 {
@@ -231,16 +242,18 @@ class FullSimulaTelecomEngine:
             )
 
         compact_slots = [
-            f"{s['slot']}. issue={s['issue_type']}, mood={s['mood']}, complication={s['complication']}"
+            f"{s['slot']}. issue={s['issue_type']}, mood={s['mood']}, speaking_style={s['complication']}"
             for s in sampled_paths
         ]
         gen_prompt = (
             "Generate realistic Nigerian telecom subscriber personas as a JSON array.\n"
             f"Brief: {brief}\n"
             "Slots:\n" + "\n".join(compact_slots) + "\n\n"
+            "STRICT RULE: Each persona's `issue` MUST focus ONLY on its assigned `issue` type (never mix two policies like NIN bar + roaming!).\n"
             f"Return ONLY a JSON array of {len(sampled_paths)} objects with keys: "
             "full_name, phone (11 digits starting 0803/0812/0903/0806), nin (11 digits if nin_bar else ''), "
-            "amount_ngn (int), plan (str), issue (1 concise sentence matching amount_ngn), complication_note (short cue)."
+            "amount_ngn (int), plan (str), issue (1 concise sentence matching ONLY that slot's issue_type and amount_ngn), "
+            "complication_note (short speaking-style cue like 'mix light Nigerian Pidgin' or empty string if 'none')."
         )
         raw = _safe_chat(llm, gen_prompt, temperature=0.7, max_tokens=1200, label="Sample & Complexify")
         generated: list[dict[str, Any]] = []
@@ -381,13 +394,12 @@ class FullSimulaTelecomEngine:
         if len(pairs) > 8:
             pairs = rng.sample(pairs, 8)
 
-        # Compact 1-line pair summary so judge LLM responds quickly without timing out
         pair_lines = []
         for p_idx, (i, j) in enumerate(pairs):
             a, b = specs[i], specs[j]
             pair_lines.append(
-                f"{p_idx}: A=({a.issue_type}, {a.card.mood_word}, snr={a.card.snr_db}dB, comp={a.card.complication or 'none'}) "
-                f"vs B=({b.issue_type}, {b.card.mood_word}, snr={b.card.snr_db}dB, comp={b.card.complication or 'none'})"
+                f"{p_idx}: A=({a.issue_type}, {a.card.mood_word}, snr={a.card.snr_db}dB, style={a.card.complication or 'none'}) "
+                f"vs B=({b.issue_type}, {b.card.mood_word}, snr={b.card.snr_db}dB, style={b.card.complication or 'none'})"
             )
 
         elo_prompt = (

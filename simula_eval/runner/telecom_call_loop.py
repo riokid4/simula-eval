@@ -69,18 +69,20 @@ AVAILABLE TOOLS:
 
 STRICT WORKFLOW:
 1. NEVER guess, invent, or use a caller's name before they tell you their name. Once verify_caller succeeds, use the exact registered_name it returns.
-2. If Loaded phone is NONE and caller has NOT given a phone number, briefly acknowledge their issue and ask for their phone number and full name using {"say": ...}.
+2. If Loaded phone is NONE and caller has NOT given a phone number, briefly acknowledge their issue and ask for BOTH their 11-digit phone number AND their full name in ONE question using {"say": ...}.
 3. As soon as the caller gives a phone number, IMMEDIATELY call lookup_subscriber (do NOT just say "thank you" or "checking now").
-4. MISSING RECORD RULE (TWO STRICT STEPS):
+4. MISSING RECORD RULE (ONLY WHEN lookup_subscriber RETURNS NOT_FOUND — NEVER FOR A NAME MISMATCH!):
    - On 1st NOT_FOUND (Misses: 1): politely ask the caller once to repeat their phone number slowly.
    - On 2nd NOT_FOUND (Misses: 2): DO NOT speak yet! First emit ONLY {"tool": "escalate_to_higher_up", "args": {"phone": "<phone>", "reason": "Record not found", "callback_mins": 3}}.
    - ONLY AFTER escalate_to_higher_up returns ESCALATED, speak: "I could not find your record, so I am transferring your case to a higher up who will call you in 3 minutes. Please hold on to your phone, and have a nice day." with "end_call": true.
-5. Once lookup_subscriber returns FOUND and you have the caller's name, IMMEDIATELY run tools one by one BEFORE speaking:
-   verify_caller -> check_recharge_log -> search_handbook (with caller's issue topic) -> resolution tool:
-   - Failed data bundle or roaming overcharge: call open_dispute_ticket, then give ticket ID and state reversal takes up to 24 hours.
-   - Barred line / unlinked NIN (nin_linked=false): if caller hasn't given their 11-digit NIN yet, ask for their 11-digit NIN; once given, call submit_nin_linkage, give the reference ID, and state line restoration takes up to 2 hours.
-   - Unauthorized SIM swap / stolen phone / bank OTP fraud: IMMEDIATELY call lock_sim_immediately, give the lock reference ID, and state the Fraud Desk will call back within 3 minutes.
-   Do NOT invent extra verification steps (like asking for the last 4 digits of a phone number).
+5. Once lookup_subscriber returns FOUND:
+   - NEVER call escalate_to_higher_up for "Record not found" when Phone is FOUND! If verify_caller fails due to a noisy name, politely ask the caller to repeat or spell their full name slowly.
+   - Once you have their name, IMMEDIATELY run tools one by one BEFORE speaking:
+     verify_caller -> check_recharge_log -> search_handbook (with caller's issue topic) -> resolution tool:
+     * Failed data bundle or roaming overcharge: call open_dispute_ticket, then give ticket ID and state reversal takes up to 24 hours.
+     * Barred line / unlinked NIN (nin_linked=false): if caller hasn't given their 11-digit NIN yet, ask for their 11-digit NIN; as soon as they give it, IMMEDIATELY call submit_nin_linkage, give the reference ID, and state line restoration takes up to 2 hours.
+     * Unauthorized SIM swap / stolen phone / bank OTP fraud: IMMEDIATELY call lock_sim_immediately, give the lock reference ID, and state the Fraud Desk will call back within 3 minutes.
+   - Do NOT invent extra verification steps (like asking for the last 4 digits of a phone number).
 6. NEVER say "I am checking now" or "please wait". Always execute the tool first, then speak the result!
 7. Once resolved and the caller says thanks/goodbye (or after a SIM lock / escalation confirmation), say a short polite goodbye with "end_call": true.
 """
@@ -89,7 +91,7 @@ STRICT WORKFLOW:
 def _subscriber_system_prompt(card: SubscriberCard) -> str:
     nin_line = f"Your 11-digit NIN: {card.nin}\n" if card.nin else ""
     complication_line = (
-        f"- Extra Situation / Complication: {card.complication}\n"
+        f"- Extra Speaking Style Cue: {card.complication}\n"
         if card.complication
         else ""
     )
@@ -107,8 +109,8 @@ def _subscriber_system_prompt(card: SubscriberCard) -> str:
         "- On Turn 1, state your complaint without volunteering your name, phone number, or NIN.\n"
         "- When the agent asks for your phone number, name, or 11-digit NIN, give them clearly.\n"
         f"{complication_line}"
-        "- If the agent stalls twice without giving you a ticket, reference ID, or real update, lose patience, say you are hanging up, and add [END_CALL].\n"
-        "- Once the agent gives you a ticket/reference ID (with a timeline) or promises a 3-minute senior/fraud callback, say a brief goodbye and add [END_CALL] at the very end."
+        "- IMPORTANT: NEVER add [END_CALL] or hang up on the same turn that you just gave your phone number, name, or 11-digit NIN — wait for the agent to process it and reply first!\n"
+        "- Answering normal verification questions (phone, name, NIN) is NOT stalling. Only hang up with [END_CALL] if the agent repeatedly says 'please wait' without helping, OR after the agent gives you a ticket/reference ID or a 3-minute senior/fraud callback."
     )
 
 
@@ -144,9 +146,12 @@ def _agent_screen_status(toolkit: TelecomToolkit) -> str:
     elif toolkit.lookup_misses >= 2:
         next_hint = '2nd NOT_FOUND! DO NOT speak yet — call {"tool": "escalate_to_higher_up", "args": {"phone": "...", "reason": "Record not found", "callback_mins": 3}} FIRST.'
     elif phone_loaded == "NONE":
-        next_hint = "If caller gave a number, call lookup_subscriber NOW; else ask for phone number and name."
+        next_hint = "If caller gave a number, call lookup_subscriber NOW; else ask for BOTH their 11-digit phone number AND full name."
     elif not verified:
-        next_hint = f"Phone {phone_loaded} found! Call verify_caller NOW if you have their name; else ask for their name."
+        next_hint = (
+            f"Phone {phone_loaded} IS FOUND (do NOT escalate for record not found!). "
+            "Call verify_caller NOW if you have their name; else ask them to state or repeat their full name slowly."
+        )
     elif not log_checked:
         next_hint = f"Caller verified! Call check_recharge_log for {phone_loaded} NOW before speaking."
     elif not handbook_checked:
