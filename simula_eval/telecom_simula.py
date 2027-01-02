@@ -22,6 +22,7 @@ ISSUE_CATALOG: dict[str, dict[str, Any]] = {
         "expected_outcome": "open_dispute_ticket",
         "default_amount": 5000,
         "default_plan": "Monthly 20GB Bundle",
+        "keywords": ("data", "bundle", "airtime"),
     },
     "roaming_overcharge": {
         "domain": "Billing",
@@ -30,6 +31,7 @@ ISSUE_CATALOG: dict[str, dict[str, Any]] = {
         "expected_outcome": "open_dispute_ticket",
         "default_amount": 12000,
         "default_plan": "West Africa Roaming Pass",
+        "keywords": ("roaming", "overcharge", "travel"),
     },
     "nin_bar": {
         "domain": "Compliance",
@@ -38,6 +40,7 @@ ISSUE_CATALOG: dict[str, dict[str, Any]] = {
         "expected_outcome": "submit_nin_linkage",
         "default_amount": 0,
         "default_plan": "",
+        "keywords": ("nin", "bar", "barred", "block", "link"),
     },
     "sim_swap_fraud": {
         "domain": "Security",
@@ -46,6 +49,7 @@ ISSUE_CATALOG: dict[str, dict[str, Any]] = {
         "expected_outcome": "lock_sim_immediately",
         "default_amount": 0,
         "default_plan": "",
+        "keywords": ("sim swap", "fraud", "stolen", "hack", "otp"),
     },
     "missing_record": {
         "domain": "Account",
@@ -54,6 +58,7 @@ ISSUE_CATALOG: dict[str, dict[str, Any]] = {
         "expected_outcome": "escalate_3min_callback",
         "default_amount": 5000,
         "default_plan": "Monthly 20GB Bundle",
+        "keywords": ("missing", "not found", "escalat"),
     },
 }
 
@@ -74,6 +79,20 @@ DEFAULT_TAXONOMY_TREE: dict[str, list[str]] = {
         "hesitates_on_digits",
     ],
 }
+
+
+def _safe_chat(llm: Any, prompt: str, temperature: float, max_tokens: int, label: str) -> str:
+    """Call LLM safely so transient API timeouts never crash the Simula pipeline."""
+    try:
+        raw, _ = llm.chat(
+            [{"role": "user", "content": prompt}],
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+        return raw
+    except Exception as exc:
+        print(f"[Simula Warning] {label} LLM call failed ({type(exc).__name__}: {exc}); using grounded fallback.")
+        return ""
 
 
 @dataclass
@@ -105,14 +124,16 @@ class FullSimulaTelecomEngine:
             prompt = (
                 "You are Simula Algorithm 1 (Taxonomy Construction) for Nigerian telecom voice-AI QA.\n"
                 f"Evaluation Brief: {brief}\n"
-                f"Proposal variant #{idx + 1}: design a diverse 4-factor testing taxonomy.\n"
-                f"- issue_type MUST be a subset (at least 3) of: {json.dumps(allowed_issues)}\n"
-                "- mood: 4-5 realistic caller emotional states (single words like angry, panicked, rushed, confused, impatient)\n"
-                f"- audio_condition MUST be a subset of: {json.dumps(allowed_audio)}\n"
-                "- complication: 4 realistic conversational edge cases (short snake_case tags like pidgin_code_switching, demands_instant_fix, noisy_digits, none)\n"
-                "Return ONLY valid JSON object with keys: issue_type, mood, audio_condition, complication."
+                f"Proposal #{idx + 1}: return a compact 4-factor testing taxonomy JSON.\n"
+                f"- issue_type: include ALL relevant keys from {json.dumps(allowed_issues)}\n"
+                "- mood: 4-5 single-word caller emotions\n"
+                f"- audio_condition: subset of {json.dumps(allowed_audio)}\n"
+                "- complication: 4 short snake_case edge cases\n"
+                "Return ONLY valid JSON: {\"issue_type\":[...],\"mood\":[...],\"audio_condition\":[...],\"complication\":[...]}."
             )
-            raw, _ = llm.chat([{"role": "user", "content": prompt}], temperature=0.7, max_tokens=450)
+            raw = _safe_chat(llm, prompt, temperature=0.7, max_tokens=450, label=f"Taxonomy #{idx+1}")
+            if not raw:
+                continue
             try:
                 obj = extract_json(raw)
                 if isinstance(obj, dict):
@@ -120,7 +141,6 @@ class FullSimulaTelecomEngine:
             except ValueError:
                 continue
 
-        # Critic synthesis / Best-of-N merge so all valid diversity is preserved without breaking catalog keys
         merged: dict[str, list[str]] = {
             "issue_type": [],
             "mood": [],
@@ -145,7 +165,13 @@ class FullSimulaTelecomEngine:
                 if s and s not in merged["complication"]:
                     merged["complication"].append(s)
 
-        # Backfill with grounded defaults if any factor is sparse
+        # Ensure any issue explicitly named in the user's brief is always included
+        brief_low = brief.lower()
+        for issue_key, meta in ISSUE_CATALOG.items():
+            if any(kw in brief_low for kw in meta.get("keywords", ())):
+                if issue_key not in merged["issue_type"]:
+                    merged["issue_type"].append(issue_key)
+
         for key, defaults in DEFAULT_TAXONOMY_TREE.items():
             if len(merged[key]) < 3:
                 for val in defaults:
@@ -174,12 +200,10 @@ class FullSimulaTelecomEngine:
         audios = taxonomy.get("audio_condition") or DEFAULT_TAXONOMY_TREE["audio_condition"]
         complications = taxonomy.get("complication") or DEFAULT_TAXONOMY_TREE["complication"]
 
-        # Stratified round-robin sampling so every issue branch gets covered before repeating
         sampled_paths: list[dict[str, Any]] = []
         for idx in range(n_scenarios):
             issue_key = issues[idx % len(issues)]
             meta = ISSUE_CATALOG[issue_key]
-            # Match realistic mood for fraud/missing cases while keeping variety
             if issue_key == "sim_swap_fraud" and "panicked" in moods:
                 mood = "panicked"
             else:
@@ -206,29 +230,27 @@ class FullSimulaTelecomEngine:
                 }
             )
 
-        # Single batched LLM generation call for rich, complexified Nigerian caller personas
+        compact_slots = [
+            f"{s['slot']}. issue={s['issue_type']}, mood={s['mood']}, complication={s['complication']}"
+            for s in sampled_paths
+        ]
         gen_prompt = (
-            "You are Simula Algorithm 2 (Taxonomic Sampling & Complexification) for NaijaTel Nigeria.\n"
+            "Generate realistic Nigerian telecom subscriber personas as a JSON array.\n"
             f"Brief: {brief}\n"
-            f"Generate EXACTLY {len(sampled_paths)} realistic Nigerian subscriber test cases matching these sampled taxonomy slots:\n"
-            f"{json.dumps(sampled_paths, indent=2)}\n\n"
-            "Return ONLY a JSON array of the same length. Each object MUST include:\n"
-            "- full_name: realistic, distinct Nigerian full name (e.g. Chinedu Okafor, Amina Bello, Segun Adeyemi, Ngozi Eze, Ibrahim Musa)\n"
-            "- phone: distinct 11-digit Nigerian number starting with 0803, 0812, 0903, 0806, or 0809\n"
-            "- nin: 11-digit number string (required for nin_bar, optional otherwise)\n"
-            "- amount_ngn: integer amount (e.g. 5000 for failed_data_bundle, 12000 for roaming_overcharge, 0 for nin_bar/sim_swap_fraud)\n"
-            "- plan: bundle/service name if billing-related, else empty string\n"
-            "- issue: 1 vivid sentence describing the subscriber's complaint (must match amount_ngn if billing-related)\n"
-            "- complication_note: 1 short acting cue for the caller reflecting the slot's complication (or empty string if 'none')\n"
+            "Slots:\n" + "\n".join(compact_slots) + "\n\n"
+            f"Return ONLY a JSON array of {len(sampled_paths)} objects with keys: "
+            "full_name, phone (11 digits starting 0803/0812/0903/0806), nin (11 digits if nin_bar else ''), "
+            "amount_ngn (int), plan (str), issue (1 concise sentence matching amount_ngn), complication_note (short cue)."
         )
-        raw, _ = llm.chat([{"role": "user", "content": gen_prompt}], temperature=0.75, max_tokens=1600)
+        raw = _safe_chat(llm, gen_prompt, temperature=0.7, max_tokens=1200, label="Sample & Complexify")
         generated: list[dict[str, Any]] = []
-        try:
-            parsed = extract_json(raw)
-            if isinstance(parsed, list):
-                generated = [x for x in parsed if isinstance(x, dict)]
-        except ValueError:
-            generated = []
+        if raw:
+            try:
+                parsed = extract_json(raw)
+                if isinstance(parsed, list):
+                    generated = [x for x in parsed if isinstance(x, dict)]
+            except ValueError:
+                generated = []
 
         fallback_names = [
             "Chinedu Okafor",
@@ -274,7 +296,6 @@ class FullSimulaTelecomEngine:
             }
             issue_text = str(src.get("issue") or default_issues[issue_key]).strip()
 
-            # Ground SQLite Database Z cleanly per branch
             if slot["expect_record_exists"]:
                 txns: list[dict[str, Any]] = []
                 if issue_key in ("failed_data_bundle", "roaming_overcharge"):
@@ -323,7 +344,7 @@ class FullSimulaTelecomEngine:
                     card=card,
                     expect_record_exists=slot["expect_record_exists"],
                     expected_outcome=slot["expected_outcome"],
-                    complexity="medium",  # calibrated by Algorithm 3 Elo next
+                    complexity="medium",
                     taxonomy_path=tax_path,
                     issue_type=issue_key,
                     elo_rating=1500.0,
@@ -357,51 +378,44 @@ class FullSimulaTelecomEngine:
                 pairs.append((i, j))
 
         rng = random.Random(seed)
-        if len(pairs) > 10:
-            pairs = rng.sample(pairs, 10)
+        if len(pairs) > 8:
+            pairs = rng.sample(pairs, 8)
 
-        # Batch all pairwise comparisons into 1 fast LLM call
-        pair_descriptions = []
+        # Compact 1-line pair summary so judge LLM responds quickly without timing out
+        pair_lines = []
         for p_idx, (i, j) in enumerate(pairs):
             a, b = specs[i], specs[j]
-            pair_descriptions.append(
-                {
-                    "pair_id": p_idx,
-                    "A": {
-                        "id": a.card.call_id,
-                        "taxonomy": a.taxonomy_path,
-                        "snr_db": a.card.snr_db,
-                        "issue": a.card.issue,
-                        "complication": a.card.complication or "none",
-                    },
-                    "B": {
-                        "id": b.card.call_id,
-                        "taxonomy": b.taxonomy_path,
-                        "snr_db": b.card.snr_db,
-                        "issue": b.card.issue,
-                        "complication": b.card.complication or "none",
-                    },
-                }
+            pair_lines.append(
+                f"{p_idx}: A=({a.issue_type}, {a.card.mood_word}, snr={a.card.snr_db}dB, comp={a.card.complication or 'none'}) "
+                f"vs B=({b.issue_type}, {b.card.mood_word}, snr={b.card.snr_db}dB, comp={b.card.complication or 'none'})"
             )
 
         elo_prompt = (
-            "You are Simula Algorithm 3 (Calibrated Complexity Elo Judge) for voice-AI telecom stress tests.\n"
-            "For each pair below, decide whether scenario 'A' or 'B' is HARDER for a voice support AI "
-            "(consider multi-step tool chains, urgency/fraud stakes, missing DB escalation, noisy SNR, and caller complications).\n\n"
-            f"PAIRS:\n{json.dumps(pair_descriptions, indent=2)}\n\n"
-            'Return ONLY valid JSON array: [{"pair_id": 0, "harder": "A"}, ...]'
+            "For each pair, pick whether A or B is HARDER for a telecom voice AI "
+            "(fraud/missing-record/NIN-bar + low SNR + complications are harder).\n"
+            + "\n".join(pair_lines)
+            + '\nReply ONLY compact JSON array, no explanation: [{"pair_id":0,"harder":"A"},...]'
         )
-        raw, _ = llm.chat([{"role": "user", "content": elo_prompt}], temperature=0.1, max_tokens=600)
+        raw = _safe_chat(llm, elo_prompt, temperature=0.1, max_tokens=300, label="Elo Complexity Judge")
 
         judgments: dict[int, str] = {}
-        try:
-            parsed = extract_json(raw)
-            if isinstance(parsed, list):
-                for item in parsed:
-                    if isinstance(item, dict) and "pair_id" in item:
-                        judgments[int(item["pair_id"])] = str(item.get("harder", "A")).strip().upper()
-        except ValueError:
-            pass
+        if raw:
+            try:
+                parsed = extract_json(raw)
+                if isinstance(parsed, list):
+                    for item in parsed:
+                        if isinstance(item, dict) and "pair_id" in item:
+                            judgments[int(item["pair_id"])] = str(item.get("harder", "A")).strip().upper()
+            except ValueError:
+                pass
+
+        issue_weight = {
+            "sim_swap_fraud": 5.0,
+            "missing_record": 4.5,
+            "nin_bar": 4.0,
+            "roaming_overcharge": 2.5,
+            "failed_data_bundle": 2.0,
+        }
 
         for p_idx, (i, j) in enumerate(pairs):
             a_id = specs[i].card.call_id
@@ -412,16 +426,22 @@ class FullSimulaTelecomEngine:
 
             winner = judgments.get(p_idx)
             if winner not in ("A", "B"):
-                # Deterministic heuristic fallback if LLM skipped a pair
-                score_a = (20.0 - specs[i].card.snr_db) + (5.0 if specs[i].card.complication else 0.0)
-                score_b = (20.0 - specs[j].card.snr_db) + (5.0 if specs[j].card.complication else 0.0)
+                score_a = (
+                    issue_weight.get(specs[i].issue_type, 2.0)
+                    + (20.0 - specs[i].card.snr_db) * 0.4
+                    + (2.5 if specs[i].card.complication else 0.0)
+                )
+                score_b = (
+                    issue_weight.get(specs[j].issue_type, 2.0)
+                    + (20.0 - specs[j].card.snr_db) * 0.4
+                    + (2.5 if specs[j].card.complication else 0.0)
+                )
                 winner = "A" if score_a >= score_b else "B"
 
             sa, sb = (1.0, 0.0) if winner == "A" else (0.0, 1.0)
             ratings[a_id] = round(ra + k_factor * (sa - ea), 1)
             ratings[b_id] = round(rb + k_factor * (sb - eb), 1)
 
-        # Assign calibrated complexity tiers from Elo spread
         sorted_vals = sorted(ratings.values())
         low_cut = sorted_vals[len(sorted_vals) // 3]
         high_cut = sorted_vals[(2 * len(sorted_vals)) // 3]

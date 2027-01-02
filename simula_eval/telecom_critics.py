@@ -75,16 +75,15 @@ class SimulaTelecomBuilder:
             "and issue (1 concise sentence describing their failed data bundle complaint — MUST mention the exact same amount_ngn).\n"
             "Return ONLY valid JSON array."
         )
-        raw, _ = generator_llm.chat(
-            [{"role": "user", "content": prompt}], temperature=0.7, max_tokens=900
-        )
-
         items: list[dict[str, Any]] = []
         try:
+            raw, _ = generator_llm.chat(
+                [{"role": "user", "content": prompt}], temperature=0.7, max_tokens=900
+            )
             parsed = extract_json(raw)
             if isinstance(parsed, list):
                 items = [x for x in parsed if isinstance(x, dict)]
-        except ValueError:
+        except Exception:
             items = []
 
         fallbacks = [
@@ -403,18 +402,18 @@ class TelecomCritic:
         llm_penalty = 0
         recommended_fix = "No changes needed."
 
-        raw, _ = critic_llm.chat(
-            [{"role": "user", "content": critic_prompt}], temperature=0.1, max_tokens=600
-        )
         try:
+            raw, _ = critic_llm.chat(
+                [{"role": "user", "content": critic_prompt}], temperature=0.1, max_tokens=500
+            )
             obj = extract_json(raw)
             if isinstance(obj, dict):
                 flaws = [str(x) for x in obj.get("flaws_found", []) if str(x).strip()]
                 strengths = [str(x) for x in obj.get("strengths", []) if str(x).strip()]
                 llm_penalty = max(0, min(35, int(obj.get("llm_penalty_points", 0))))
                 recommended_fix = str(obj.get("recommended_fix") or recommended_fix)
-        except ValueError:
-            flaws.append("Critic LLM returned unparseable JSON; relied on deterministic SQLite checks.")
+        except Exception as exc:
+            flaws.append(f"Critic LLM skipped ({type(exc).__name__}); graded via deterministic SQLite checks.")
 
         passed_det = sum(1 for v in checks.values() if v)
         det_score = int(round(100.0 * passed_det / max(1, len(checks))))
