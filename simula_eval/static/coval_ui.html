@@ -3,60 +3,31 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SIMULA — Voice AI Simulation &amp; Evaluation Platform</title>
+<title>SIMULA — Seedless Reasoning-First Simulation &amp; Evaluation Platform</title>
 <style>
   :root {
-    --bg: #0b0c0e;
-    --sidebar: #101215;
-    --surface: #15171b;
-    --surface-2: #1c1f25;
-    --border: #252932;
-    --border-hover: #363c48;
-    --text: #f1f5f9;
-    --text-dim: #94a3b8;
-    --text-muted: #64748b;
-    --lime: #84cc16;
-    --lime-hover: #9be027;
-    --lime-soft: rgba(132, 204, 22, 0.14);
-    --red: #ef4444;
-    --red-soft: rgba(239, 68, 68, 0.15);
-    --amber: #f59e0b;
-    --amber-soft: rgba(245, 158, 11, 0.15);
-    --blue: #3b82f6;
-    --blue-soft: rgba(59, 130, 246, 0.15);
+    --bg: #0b0c0e; --sidebar: #101215; --surface: #15171b; --surface-2: #1c1f25;
+    --border: #252932; --border-hover: #363c48;
+    --text: #f1f5f9; --text-dim: #94a3b8; --text-muted: #64748b;
+    --lime: #84cc16; --lime-hover: #9be027; --lime-soft: rgba(132, 204, 22, 0.14);
+    --red: #ef4444; --red-soft: rgba(239, 68, 68, 0.15);
+    --amber: #f59e0b; --amber-soft: rgba(245, 158, 11, 0.15);
+    --blue: #3b82f6; --blue-soft: rgba(59, 130, 246, 0.15);
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
+    margin: 0; background: var(--bg); color: var(--text);
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 14px;
-    line-height: 1.5;
-    height: 100vh;
-    overflow: hidden;
+    font-size: 14px; line-height: 1.5; height: 100vh; overflow: hidden;
   }
   .app { display: flex; height: 100vh; width: 100vw; }
-
-  /* Sidebar */
   .sidebar {
-    width: 232px;
-    min-width: 232px;
-    background: var(--sidebar);
-    border-right: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    padding: 16px 12px;
+    width: 234px; min-width: 234px; background: var(--sidebar);
+    border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 16px 12px;
   }
   .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 10px 14px;
-    font-weight: 800;
-    font-size: 17px;
-    letter-spacing: 0.14em;
-    color: #fff;
+    display: flex; align-items: center; gap: 10px; padding: 6px 10px 14px;
+    font-weight: 800; font-size: 17px; letter-spacing: 0.14em; color: #fff;
   }
   .brand-mark {
     width: 22px; height: 22px; border-radius: 6px;
@@ -67,352 +38,229 @@
   .workspace-pill {
     display: flex; align-items: center; justify-content: space-between;
     background: var(--surface); border: 1px solid var(--border);
-    border-radius: 8px; padding: 8px 11px; margin-bottom: 18px;
-    font-size: 12.5px; color: var(--text);
+    border-radius: 8px; padding: 8px 11px; margin-bottom: 18px; font-size: 12.5px;
   }
   .dot-live {
     width: 8px; height: 8px; border-radius: 50%; background: var(--lime);
-    box-shadow: 0 0 8px rgba(132, 204, 22, 0.7); display: inline-block; margin-right: 8px;
+    box-shadow: 0 0 8px rgba(132,204,22,0.7); display: inline-block; margin-right: 8px;
   }
   .nav { display: flex; flex-direction: column; gap: 3px; flex: 1; }
   .nav-item {
-    display: flex; align-items: center; gap: 10px;
-    padding: 9px 12px; border-radius: 8px; color: var(--text-dim);
-    cursor: pointer; font-weight: 500; transition: all 0.15s;
-    border: 1px solid transparent;
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px;
+    color: var(--text-dim); cursor: pointer; font-weight: 500; border: 1px solid transparent;
   }
   .nav-item:hover { background: var(--surface); color: var(--text); }
   .nav-item.active { background: var(--surface-2); color: #fff; border-color: var(--border); }
   .nav-item svg { width: 16px; height: 16px; opacity: 0.85; }
-  .sidebar-foot {
-    border-top: 1px solid var(--border); padding-top: 12px;
-    font-size: 12px; color: var(--text-muted); padding-left: 8px;
-  }
+  .sidebar-foot { border-top: 1px solid var(--border); padding: 12px 8px 0; font-size: 12px; color: var(--text-muted); }
   .sidebar-foot strong { color: var(--text-dim); display: block; margin-bottom: 2px; }
 
-  /* Main Workspace */
-  .main {
-    flex: 1; display: flex; flex-direction: column; overflow: hidden;
-    background: var(--bg);
-  }
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
   .topbar {
-    height: 60px; min-height: 60px;
-    border-bottom: 1px solid var(--border);
-    padding: 0 28px;
-    display: flex; align-items: center; justify-content: space-between;
-    background: rgba(16, 18, 21, 0.85);
-    backdrop-filter: blur(8px);
+    height: 60px; min-height: 60px; border-bottom: 1px solid var(--border); padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between; background: rgba(16,18,21,0.9);
   }
-  .page-title { font-size: 19px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 10px; }
-  .breadcrumb { font-size: 12.5px; color: var(--text-muted); font-weight: 500; }
+  .page-title { font-size: 19px; font-weight: 700; margin: 0; }
+  .breadcrumb { font-size: 12.5px; color: var(--text-muted); }
   .breadcrumb a { color: var(--text-dim); cursor: pointer; text-decoration: none; }
   .breadcrumb a:hover { color: #fff; }
   .topbar-actions { display: flex; align-items: center; gap: 10px; }
-
   .content { flex: 1; overflow-y: auto; padding: 24px 28px; }
   .view { display: none; }
   .view.active { display: block; }
 
-  /* Buttons */
   .btn {
     border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
     padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
     cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
-    transition: all 0.14s;
   }
   .btn:hover { border-color: var(--border-hover); background: #23272f; }
-  .btn-primary {
-    background: var(--lime); border-color: var(--lime); color: #0c0e10;
-  }
+  .btn-primary { background: var(--lime); border-color: var(--lime); color: #0c0e10; }
   .btn-primary:hover { background: var(--lime-hover); border-color: var(--lime-hover); }
   .btn-danger { background: var(--red-soft); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
   .btn-sm { padding: 5px 10px; font-size: 12px; }
 
-  /* Cards & KPIs */
-  .kpi-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 14px; margin-bottom: 22px;
-  }
-  .kpi {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 10px; padding: 16px 18px;
-  }
-  .kpi-label { font-size: 11.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-  .kpi-val { font-size: 24px; font-weight: 700; margin-top: 6px; color: #fff; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 15px 17px; }
+  .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi-val { font-size: 23px; font-weight: 700; margin-top: 5px; color: #fff; }
   .kpi-sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
 
-  .panel {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 12px; padding: 18px 20px; margin-bottom: 18px;
-  }
-  .panel-head {
-    display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 14px;
-  }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
   .panel-title { font-size: 14.5px; font-weight: 600; margin: 0; }
 
-  /* Tables */
-  .table-wrap {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 10px; overflow: hidden;
-  }
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); }
   th { color: var(--text-muted); font-weight: 600; font-size: 12px; background: var(--surface-2); }
   tr:last-child td { border-bottom: none; }
-  tbody tr.clickable { cursor: pointer; transition: background 0.12s; }
+  tbody tr.clickable { cursor: pointer; }
   tbody tr.clickable:hover { background: var(--surface-2); }
 
-  /* Status Badges & Pills */
-  .status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-  .dot-pass { background: var(--lime); box-shadow: 0 0 6px rgba(132,204,22,0.5); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot-pass { background: var(--lime); }
   .dot-warn { background: var(--amber); }
   .dot-fail { background: var(--red); }
   .dot-run { background: var(--blue); animation: pulse 1.2s infinite; }
-  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
 
-  .badge {
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
-  }
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
   .badge-pass { background: var(--lime-soft); color: #bef264; border: 1px solid rgba(132,204,22,0.35); }
   .badge-warn { background: var(--amber-soft); color: #fcd34d; border: 1px solid rgba(245,158,11,0.35); }
   .badge-fail { background: var(--red-soft); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
   .badge-run { background: var(--blue-soft); color: #93c5fd; border: 1px solid rgba(59,130,246,0.35); }
-  .tag {
-    display: inline-block; padding: 2px 8px; border-radius: 6px;
-    background: var(--surface-2); border: 1px solid var(--border);
-    color: var(--text-dim); font-size: 11.5px; font-family: ui-monospace, monospace;
-  }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim); font-size: 11.5px; font-family: ui-monospace, monospace; }
 
-  /* Forms & Inputs */
-  .field { margin-bottom: 14px; }
-  .field label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 6px; font-weight: 600; }
+  .field { margin-bottom: 13px; }
+  .field label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 5px; font-weight: 600; }
   input[type="text"], input[type="number"], textarea, select {
-    width: 100%; background: #0e1013; border: 1px solid var(--border);
-    color: var(--text); border-radius: 8px; padding: 9px 11px;
-    font-size: 13px; font-family: inherit; outline: none;
+    width: 100%; background: #0e1013; border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 9px 11px; font-size: 13px; font-family: inherit; outline: none;
   }
   input:focus, textarea:focus, select:focus { border-color: var(--lime); }
-  textarea { resize: vertical; min-height: 82px; }
+  textarea { resize: vertical; min-height: 80px; }
 
-  .radio-row { display: flex; gap: 18px; margin-bottom: 14px; }
-  .radio-opt { display: flex; align-items: center; gap: 7px; cursor: pointer; font-weight: 600; color: var(--text-dim); }
+  .radio-row { display: flex; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+  .radio-opt { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; color: var(--text-dim); }
   .radio-opt input { accent-color: var(--lime); width: auto; }
   .radio-opt.selected { color: #fff; }
 
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .grid-1-2 { display: grid; grid-template-columns: 340px 1fr; gap: 18px; }
-  @media (max-width: 980px) { .grid-2, .grid-1-2 { grid-template-columns: 1fr; } }
+  @media (max-width: 980px) { .grid-2, .grid-1-2, .grid-3 { grid-template-columns: 1fr; } }
 
-  /* Tabs inside Call Drill-Down */
   .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
-  .tab {
-    padding: 8px 14px; cursor: pointer; font-size: 13px; font-weight: 600;
-    color: var(--text-dim); border-bottom: 2px solid transparent; margin-bottom: -1px;
-  }
+  .tab { padding: 8px 14px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-dim); border-bottom: 2px solid transparent; margin-bottom: -1px; }
   .tab:hover { color: #fff; }
   .tab.active { color: #fff; border-bottom-color: var(--lime); }
 
-  /* Split-pane Call Inspector (like Coval) */
-  .split-pane {
-    display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px;
-    min-height: 540px;
-  }
+  .split-pane { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; min-height: 520px; }
   @media (max-width: 1050px) { .split-pane { grid-template-columns: 1fr; } }
   .pane-left, .pane-right {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 12px; padding: 18px; overflow-y: auto; max-height: calc(100vh - 210px);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px; overflow-y: auto; max-height: calc(100vh - 210px);
   }
 
-  /* Chat Bubbles (Right pane) */
   .chat-list { display: flex; flex-direction: column; gap: 12px; }
   .bubble-wrap { display: flex; flex-direction: column; max-width: 88%; }
   .bubble-wrap.user { align-self: flex-end; align-items: flex-end; }
   .bubble-wrap.agent { align-self: flex-start; align-items: flex-start; }
   .bubble-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
-  .bubble {
-    padding: 10px 14px; border-radius: 10px; font-size: 13px; line-height: 1.45;
-    border: 1px solid var(--border);
-  }
+  .bubble { padding: 10px 14px; border-radius: 10px; font-size: 13px; border: 1px solid var(--border); }
   .bubble-wrap.user .bubble { background: #1e2430; border-color: #2f394c; color: #f8fafc; }
   .bubble-wrap.agent .bubble { background: #111317; border-color: #252932; color: #e2e8f0; }
-  .heard-note {
-    font-size: 11.5px; color: #fbbf24; margin-top: 4px;
-    font-family: ui-monospace, monospace; opacity: 0.9;
-  }
-  .tool-json-card {
-    background: #0d0f12; border: 1px solid var(--border); border-radius: 8px;
-    padding: 10px 12px; margin-bottom: 10px; font-family: ui-monospace, monospace;
-    font-size: 11.5px; white-space: pre-wrap; word-break: break-word; color: #cbd5e1;
-  }
-  .tool-json-card .tool-hdr {
-    color: var(--lime); font-weight: 700; margin-bottom: 5px; display: flex; justify-content: space-between;
-  }
+  .heard-note { font-size: 11.5px; color: #fbbf24; margin-top: 4px; font-family: ui-monospace, monospace; }
 
-  /* Coval Tool Score Bars */
-  .score-row { margin-bottom: 16px; }
-  .score-row-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .score-row { margin-bottom: 14px; }
+  .score-row-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
   .bar-track { height: 7px; background: #22262e; border-radius: 999px; overflow: hidden; }
-  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+  .bar-fill { height: 100%; border-radius: 999px; }
 
-  /* Area chart container */
-  .chart-card {
-    background: #101216; border: 1px solid var(--border); border-radius: 10px;
-    padding: 12px 14px; margin-bottom: 12px;
-  }
-  .chart-card-head {
-    display: flex; justify-content: space-between; font-size: 12.5px;
-    font-weight: 600; margin-bottom: 6px; color: var(--text-dim);
-  }
+  .chart-card { background: #101216; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+  .chart-card-head { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: var(--text-dim); }
+  .workflow-canvas { background: radial-gradient(#242832 1px, transparent 1px); background-size: 18px 18px; border: 1px solid var(--border); border-radius: 10px; padding: 12px; overflow: auto; }
 
-  /* Workflow Canvas */
-  .workflow-canvas {
-    background: radial-gradient(#242832 1px, transparent 1px);
-    background-size: 18px 18px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px;
-    overflow: auto;
-  }
+  /* Taxonomy tree viewer */
+  .tax-tree { font-size: 12.5px; }
+  .tax-factor { background: #101216; border: 1px solid var(--border); border-radius: 9px; padding: 11px 14px; margin-bottom: 10px; }
+  .tax-factor-title { font-weight: 700; color: var(--lime); margin-bottom: 6px; }
+  .tax-ul { list-style: none; padding-left: 16px; margin: 4px 0; border-left: 1px dashed #2e3440; }
+  .tax-li { margin: 4px 0; }
+  .tax-node-name { color: #f8fafc; font-weight: 600; }
+  .tax-node-desc { color: var(--text-muted); font-size: 11.5px; margin-left: 6px; }
 
-  /* Modal */
-  .modal-bg {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.72);
-    display: none; align-items: center; justify-content: center; z-index: 50;
-  }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; z-index: 50; }
   .modal-bg.open { display: flex; }
-  .modal {
-    width: 560px; max-width: 94vw; max-height: 90vh; overflow-y: auto;
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 14px; padding: 22px 24px;
-    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
-  }
+  .modal { width: 580px; max-width: 94vw; max-height: 90vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px; }
   .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
   .modal-head h3 { margin: 0; font-size: 17px; }
   .close-x { background: none; border: none; color: var(--text-dim); font-size: 20px; cursor: pointer; }
-  .close-x:hover { color: #fff; }
-
-  /* Graph Builder Canvas */
-  .graph-board {
-    background: radial-gradient(#282d37 1px, transparent 1px);
-    background-size: 18px 18px;
-    border: 1px solid var(--border); border-radius: 10px;
-    min-height: 220px; padding: 16px;
-    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
-  }
-  .g-node {
-    background: #1b1f26; border: 1px solid var(--lime); color: #fff;
-    padding: 10px 14px; border-radius: 8px; font-weight: 600; font-size: 12.5px;
-    display: inline-flex; align-items: center; gap: 8px;
-  }
-  .g-arrow { color: var(--text-muted); font-size: 16px; }
-
-  /* Live Mic Recorder */
-  .mic-btn {
-    padding: 11px 18px; border-radius: 999px; font-weight: 700; cursor: pointer;
-    border: 1px solid var(--lime); background: var(--lime-soft); color: #bef264;
-    display: inline-flex; align-items: center; gap: 8px;
-  }
-  .mic-btn.recording {
-    background: var(--red); border-color: var(--red); color: #fff;
-    animation: pulse 1s infinite;
-  }
+  .graph-board { background: radial-gradient(#282d37 1px, transparent 1px); background-size: 18px 18px; border: 1px solid var(--border); border-radius: 10px; min-height: 180px; padding: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .g-node { background: #1b1f26; border: 1px solid var(--lime); color: #fff; padding: 8px 13px; border-radius: 8px; font-weight: 600; font-size: 12.5px; }
+  .mic-btn { padding: 10px 18px; border-radius: 999px; font-weight: 700; cursor: pointer; border: 1px solid var(--lime); background: var(--lime-soft); color: #bef264; }
+  .mic-btn.recording { background: var(--red); border-color: var(--red); color: #fff; animation: pulse 1s infinite; }
   audio { width: 100%; height: 36px; margin-top: 6px; }
-  .check-pill {
-    display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11.5px;
-    font-family: ui-monospace, monospace; margin: 3px 4px 3px 0;
-  }
+  .check-pill { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-family: ui-monospace, monospace; margin: 3px 4px 3px 0; }
   .check-ok { background: var(--lime-soft); color: #bef264; border: 1px solid rgba(132,204,22,0.35); }
   .check-bad { background: var(--red-soft); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+  .empty-state { text-align: center; padding: 34px 18px; color: var(--text-muted); }
+  .empty-state strong { color: var(--text); display: block; margin-bottom: 6px; font-size: 15px; }
 </style>
 </head>
 <body>
 <div class="app">
-  <!-- LEFT SIDEBAR -->
   <aside class="sidebar">
-    <div class="brand">
-      <span class="brand-mark">S</span> SIMULA
-    </div>
+    <div class="brand"><span class="brand-mark">S</span> SIMULA</div>
     <div class="workspace-pill">
-      <span><span class="dot-live"></span>NaijaTel Demo</span>
-      <span style="color:var(--text-muted);font-size:11px;">SQLite Z</span>
+      <span><span class="dot-live"></span>Seedless Engine</span>
+      <span style="color:var(--text-muted);font-size:11px;">v2.0</span>
     </div>
     <nav class="nav">
       <div class="nav-item active" data-view="home" onclick="switchView('home')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-        Home
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Home
       </div>
       <div class="nav-item" data-view="testsets" onclick="switchView('testsets')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        Test Sets
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Test Sets
       </div>
       <div class="nav-item" data-view="metrics" onclick="switchView('metrics')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
-        Metrics
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg> Metrics
       </div>
       <div class="nav-item" data-view="simulators" onclick="switchView('simulators')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-        Simulators
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Simulators
       </div>
       <div class="nav-item" data-view="runs" onclick="switchView('runs')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        Runs
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg> Runs
       </div>
       <div class="nav-item" data-view="monitoring" onclick="switchView('monitoring')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
-        Monitoring &amp; Live Call
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg> Live Mic Call
       </div>
     </nav>
     <div class="sidebar-foot">
-      <strong id="sb-model">qwen2.5:7b + NIM</strong>
-      <span id="sb-db-count">Database Z: 6,000+ lines</span>
+      <strong id="sb-model">Target Model</strong>
+      <span>Zero hardcoded domains</span>
     </div>
   </aside>
 
-  <!-- MAIN CONTENT -->
   <main class="main">
     <header class="topbar">
       <div>
         <div class="breadcrumb" id="breadcrumb"></div>
         <h1 class="page-title" id="page-title">Home</h1>
       </div>
-      <div class="topbar-actions" id="topbar-actions">
-        <button class="btn" onclick="openNewTestSet()">+ Create Test Set</button>
-        <button class="btn btn-primary" onclick="openLaunchModal()">&#9654; Launch Evaluation</button>
-      </div>
+      <div class="topbar-actions" id="topbar-actions"></div>
     </header>
 
     <div class="content">
-      <!-- 1. HOME VIEW -->
+      <!-- 1. HOME -->
       <section class="view active" id="view-home">
         <div class="kpi-grid" id="home-kpis"></div>
         <div class="grid-2">
           <div class="panel">
-            <div class="panel-head">
-              <h3 class="panel-title">Recent Evaluation Runs</h3>
-              <button class="btn btn-sm" onclick="switchView('runs')">View All Runs</button>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Status</th><th>Run ID</th><th>Test Set</th><th>Pass Rate</th><th>Avg Score</th></tr></thead>
-                <tbody id="home-recent-runs"></tbody>
-              </table>
+            <div class="panel-head"><h3 class="panel-title">Quickstart (Zero-Seed Workflow)</h3></div>
+            <ol style="color:var(--text-dim);padding-left:18px;margin:0;line-height:1.9;">
+              <li><strong style="color:#fff">Create a Simulator:</strong> Paste any AI agent's system prompt &amp; model (hospital booking, banking, telecom, support, anything).</li>
+              <li><strong style="color:#fff">Create a Seedless Test Set:</strong> Write a plain-English instruction <em>y</em>. Simula Algorithm 1 disentangles factors and expands a multi-depth taxonomy tree from scratch.</li>
+              <li><strong style="color:#fff">Define Custom Metrics (optional):</strong> Add any YES/NO LLM binary evaluation checks.</li>
+              <li><strong style="color:#fff">Launch Evaluation:</strong> Choose <strong>Voice</strong> or <strong>Fast Text</strong> mode, set <strong>Complexification (c)</strong> &amp; <strong>Denoising Repeats (N&times;)</strong>, and inspect Sentiment, Double-Critic, Workflow, and Level Ratio Coverage.</li>
+            </ol>
+            <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="btn" onclick="openModal('modal-simulator')">1. Create Simulator</button>
+              <button class="btn" onclick="openNewTestSet()">2. Create Seedless Test Set</button>
+              <button class="btn btn-primary" onclick="openLaunchModal()">3. Launch Evaluation</button>
             </div>
           </div>
           <div class="panel">
             <div class="panel-head">
-              <h3 class="panel-title">Platform Capabilities (Simula + Coval Workflow)</h3>
+              <h3 class="panel-title">Recent Evaluation Runs</h3>
+              <button class="btn btn-sm" onclick="switchView('runs')">View All</button>
             </div>
-            <ul style="color:var(--text-dim);padding-left:18px;margin:0;line-height:1.8;">
-              <li><strong style="color:#fff">Test Sets:</strong> Natural-language <em>Scenarios</em>, production <em>Transcripts</em> replay, or visual <em>Workflow Graphs</em> + Simula Auto-Taxonomy.</li>
-              <li><strong style="color:#fff">Metrics:</strong> Custom <em>LLM Binary Metrics</em>, <em>Tool Call Analysis</em> (4x /5 bars), <em>Sentiment Curves</em>, and <em>SQLite Ground-Truth</em> checks.</li>
-              <li><strong style="color:#fff">Workflow Analysis:</strong> Auto-charts the exact policy path taken by your NaijaTel agent against expected branches.</li>
-              <li><strong style="color:#fff">Live Mic Monitoring:</strong> Talk directly to NaijaTel Support via browser microphone with live SQLite &amp; tool inspection.</li>
-            </ul>
-            <div style="margin-top:16px;display:flex;gap:10px;">
-              <button class="btn btn-primary" onclick="openLaunchModal()">Launch New Simulation</button>
-              <button class="btn" onclick="switchView('monitoring')">Open Live Mic Tester</button>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Status</th><th>Run ID</th><th>Test Set</th><th>Mode</th><th>Pass / Score</th></tr></thead>
+                <tbody id="home-recent-runs"></tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -422,85 +270,85 @@
       <section class="view" id="view-testsets">
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Name</th><th>Description</th><th>Type</th><th>Elements</th><th>Created At</th><th>Action</th></tr></thead>
+            <thead><tr><th>Name</th><th>Type</th><th>Instruction (y) / Description</th><th>Taxonomies</th><th>Created</th><th>Action</th></tr></thead>
             <tbody id="testsets-tbody"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- 2B. NEW TEST SET BUILDER (like Coval's Scenarios / Transcripts / Graph) -->
+      <!-- 2B. NEW TEST SET BUILDER (Seedless Simula / Scenarios / Transcript + WAV / Graph) -->
       <section class="view" id="view-new-testset">
         <div class="grid-1-2">
           <div class="panel">
-            <h3 class="panel-title" style="margin-bottom:14px;">Details</h3>
-            <div class="field">
-              <label>Test Set Name</label>
-              <input type="text" id="nts-name" placeholder="e.g. Lagos Traffic Stress Test" />
-            </div>
-            <div class="field">
-              <label>Test Set Owner</label>
-              <input type="text" id="nts-owner" value="Simula Operator" />
-            </div>
-            <div class="field">
-              <label>Test Set Description</label>
-              <textarea id="nts-desc" placeholder="Describe what this test set validates..."></textarea>
-            </div>
+            <h3 class="panel-title" style="margin-bottom:14px;">Test Set Details</h3>
+            <div class="field"><label>Name</label><input type="text" id="nts-name" placeholder="e.g. Clinic Appointment Booking Eval" /></div>
+            <div class="field"><label>Owner</label><input type="text" id="nts-owner" value="Operator" /></div>
+            <div class="field"><label>Description</label><textarea id="nts-desc" placeholder="What should this test set verify?"></textarea></div>
             <div style="display:flex;gap:10px;">
-              <button class="btn btn-primary" onclick="saveNewTestSet()">Create Test Set</button>
+              <button class="btn btn-primary" onclick="saveNewTestSet()">Save Test Set</button>
               <button class="btn" onclick="switchView('testsets')">Cancel</button>
             </div>
           </div>
           <div class="panel">
-            <h3 class="panel-title" style="margin-bottom:12px;">Add elements</h3>
+            <h3 class="panel-title" style="margin-bottom:12px;">Generation Method</h3>
             <div class="radio-row">
-              <label class="radio-opt selected" id="ro-Scenario"><input type="radio" name="nts-type" value="Scenario" checked onchange="onTestSetMode('Scenario')"> Scenarios</label>
-              <label class="radio-opt" id="ro-Transcript"><input type="radio" name="nts-type" value="Transcript" onchange="onTestSetMode('Transcript')"> Transcripts</label>
+              <label class="radio-opt selected" id="ro-Simula"><input type="radio" name="nts-type" value="Simula" checked onchange="onTestSetMode('Simula')"> Simula Seedless (Instruction y)</label>
+              <label class="radio-opt" id="ro-Scenario"><input type="radio" name="nts-type" value="Scenario" onchange="onTestSetMode('Scenario')"> Custom Scenarios</label>
+              <label class="radio-opt" id="ro-Transcript"><input type="radio" name="nts-type" value="Transcript" onchange="onTestSetMode('Transcript')"> Transcript / Upload .wav</label>
               <label class="radio-opt" id="ro-Workflow"><input type="radio" name="nts-type" value="Workflow" onchange="onTestSetMode('Workflow')"> Graph</label>
             </div>
 
-            <!-- Mode A: Scenarios -->
-            <div id="nts-mode-Scenario">
-              <p style="color:var(--text-muted);font-size:12.5px;margin-top:0;">Natural language descriptions of caller intents &amp; telecom branches.</p>
-              <div style="display:grid;grid-template-columns:160px 120px 1fr auto;gap:8px;margin-bottom:12px;">
-                <select id="sc-issue">
-                  <option value="failed_data_bundle">Failed Data Bundle</option>
-                  <option value="roaming_overcharge">Roaming Overcharge</option>
-                  <option value="nin_bar">NIN-Barred Line</option>
-                  <option value="sim_swap_fraud">SIM Swap Fraud</option>
-                  <option value="missing_record">Missing Record</option>
-                </select>
-                <select id="sc-mood">
-                  <option value="angry">Angry</option>
-                  <option value="rushed">Rushed</option>
-                  <option value="panicked">Panicked</option>
-                  <option value="confused">Confused</option>
-                  <option value="impatient">Impatient</option>
-                </select>
-                <input type="text" id="sc-prompt" placeholder="Call my agent about a failed 5,000 naira bundle..." />
-                <button class="btn btn-primary" onclick="addScenarioElement()">+</button>
+            <!-- Mode 1: Pure Simula Seedless -->
+            <div id="nts-mode-Simula">
+              <div class="field">
+                <label>Plain-English Domain Instructions (y) — No seeds required</label>
+                <textarea id="nts-instructions" style="min-height:92px;" placeholder="Describe any domain or agent to stress-test from first principles..."></textarea>
+              </div>
+              <div class="grid-3">
+                <div class="field"><label>Prime Factors (K)</label><input type="number" id="nts-factors" value="3" min="2" max="6" /></div>
+                <div class="field"><label>Taxonomy Depth (D)</label><input type="number" id="nts-depth" value="2" min="1" max="3" /></div>
+                <div class="field"><label>Best-of-N Proposals</label><input type="number" id="nts-bon" value="2" min="1" max="3" /></div>
+              </div>
+              <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
+                <button class="btn" id="btn-preview-tax" onclick="previewTaxonomy()">&#9889; Preview Algorithm 1 Taxonomy Tree</button>
+                <span id="tax-preview-status" style="font-size:12px;color:var(--text-muted);"></span>
+              </div>
+              <div id="tax-preview-box" class="tax-tree"></div>
+            </div>
+
+            <!-- Mode 2: Free-Form Scenarios -->
+            <div id="nts-mode-Scenario" style="display:none;">
+              <div style="display:flex;gap:8px;margin-bottom:12px;">
+                <input type="text" id="sc-prompt" placeholder="Write any plain-English test scenario..." />
+                <button class="btn btn-primary" onclick="addScenarioElement()">+ Add</button>
               </div>
               <div class="table-wrap">
-                <table>
-                  <thead><tr><th>Branch</th><th>Mood</th><th>Scenario Input</th><th></th></tr></thead>
-                  <tbody id="nts-scenario-list"></tbody>
-                </table>
+                <table><thead><tr><th>Scenario Prompt</th><th style="width:60px;"></th></tr></thead><tbody id="nts-scenario-list"></tbody></table>
               </div>
             </div>
 
-            <!-- Mode B: Transcripts -->
+            <!-- Mode 3: Transcript / Upload WAV -->
             <div id="nts-mode-Transcript" style="display:none;">
-              <p style="color:var(--text-muted);font-size:12.5px;margin-top:0;">Conversation history between user and assistant to re-simulate dynamically.</p>
-              <textarea id="nts-transcript-json" style="min-height:180px;font-family:ui-monospace,monospace;font-size:12px;">[
-  {"role": "assistant", "content": "Hello, thank you for calling NaijaTel Support. How can I help you today?"},
-  {"role": "user", "content": "My 5000 naira data bundle failed after deduction, fix it!"}
+              <div class="field">
+                <label>Upload a Past Call Recording (.wav) to Auto-Transcribe via Whisper</label>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <input type="file" id="nts-wav-file" accept=".wav,audio/wav" />
+                  <button class="btn btn-sm" onclick="uploadWavForTranscript()">Transcribe .wav</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Conversation Transcript JSON (re-simulated dynamically)</label>
+                <textarea id="nts-transcript-json" style="min-height:150px;font-family:ui-monospace,monospace;font-size:12px;">[
+  {"role": "assistant", "content": "Hello, how can I help you today?"},
+  {"role": "user", "content": "Paste or transcribe a real past user utterance here..."}
 ]</textarea>
+              </div>
             </div>
 
-            <!-- Mode C: Graph -->
+            <!-- Mode 4: Graph -->
             <div id="nts-mode-Workflow" style="display:none;">
-              <p style="color:var(--text-muted);font-size:12.5px;margin-top:0;">Build a graph of all expected conversation &amp; tool paths to simulate.</p>
               <div style="display:flex;gap:8px;margin-bottom:12px;">
-                <input type="text" id="graph-node-name" placeholder="Enter node name (e.g. verify_caller)" style="max-width:280px;" />
+                <input type="text" id="graph-node-name" placeholder="Add conversation step / node..." style="max-width:300px;" />
                 <button class="btn btn-primary" onclick="addGraphNode()">Add Node</button>
               </div>
               <div class="graph-board" id="nts-graph-board"></div>
@@ -509,37 +357,37 @@
         </div>
       </section>
 
-      <!-- 3. METRICS VIEW -->
+      <!-- 3. METRICS -->
       <section class="view" id="view-metrics">
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Name</th><th>Manager Type</th><th>Description</th><th>Action</th></tr></thead>
+            <thead><tr><th>Metric Name &amp; Question</th><th>Type</th><th>Description</th><th>Action</th></tr></thead>
             <tbody id="metrics-tbody"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- 4. SIMULATORS VIEW -->
+      <!-- 4. SIMULATORS -->
       <section class="view" id="view-simulators">
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Name</th><th>Type</th><th>Model</th><th>Description</th></tr></thead>
+            <thead><tr><th>Name</th><th>Type</th><th>Model</th><th>Description</th><th>Action</th></tr></thead>
             <tbody id="simulators-tbody"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- 5. RUNS LIST VIEW -->
+      <!-- 5. RUNS -->
       <section class="view" id="view-runs">
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Status</th><th>Run ID</th><th>Test Set Name</th><th>Simulator</th><th>Pass / Score</th><th>Created At</th><th>Created By</th></tr></thead>
+            <thead><tr><th>Status</th><th>Run ID</th><th>Test Set</th><th>Simulator</th><th>Mode</th><th>Pass / Score</th><th>Coverage</th><th>Created</th></tr></thead>
             <tbody id="runs-tbody"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- 5B. RUN SUMMARY DETAIL VIEW (Donut Chart + Run Results Table) -->
+      <!-- 5B. RUN DETAIL -->
       <section class="view" id="view-run-detail">
         <div class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
           <div>
@@ -549,39 +397,42 @@
           <div style="display:flex;gap:10px;align-items:center;">
             <span id="rd-status-badge"></span>
             <button class="btn btn-sm" onclick="toggleRunLogs()">View Logs</button>
-            <button class="btn btn-sm btn-primary" onclick="rerunCurrent()">&#8635; Re-run</button>
           </div>
         </div>
         <div id="rd-logs-panel" class="panel" style="display:none;">
-          <h4 style="margin:0 0 8px;color:var(--lime);">Execution Logs</h4>
+          <h4 style="margin:0 0 8px;color:var(--lime);">Simula Execution Logs</h4>
           <pre id="rd-logs-pre" style="margin:0;font-size:12px;color:var(--text-dim);white-space:pre-wrap;"></pre>
         </div>
 
         <div class="grid-2" style="margin-bottom:18px;">
           <div class="panel">
-            <h3 class="panel-title" style="margin-bottom:10px;">Metric Summaries — Sentiment Analysis</h3>
+            <h3 class="panel-title" style="margin-bottom:10px;">Sentiment Analysis Summary</h3>
             <div id="rd-donut-wrap" style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;"></div>
           </div>
           <div class="panel">
-            <h3 class="panel-title" style="margin-bottom:10px;">Run Performance &amp; Simula Coverage</h3>
-            <div class="kpi-grid" id="rd-kpis" style="margin-bottom:0;"></div>
+            <h3 class="panel-title" style="margin-bottom:10px;">Simula Level Ratio Coverage &amp; Metrics</h3>
+            <div class="kpi-grid" id="rd-kpis" style="margin-bottom:12px;"></div>
+            <div id="rd-level-coverage"></div>
           </div>
         </div>
 
+        <div id="rd-taxonomy-panel" class="panel" style="display:none;">
+          <div class="panel-head"><h3 class="panel-title">Generated Seedless Taxonomy Trees (Algorithm 1)</h3></div>
+          <div id="rd-taxonomy-tree" class="tax-tree"></div>
+        </div>
+
         <div class="panel">
-          <div class="panel-head">
-            <h3 class="panel-title">Run Results (Click any call to inspect Progress, Tool Calls &amp; Workflow)</h3>
-          </div>
+          <div class="panel-head"><h3 class="panel-title">Simulated Calls (Click any row to inspect Progress, Tools &amp; Workflow)</h3></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Input Scenario</th><th>Branch &amp; Elo</th><th>SQLite Ground Truth</th><th>Status</th><th>Score</th><th>Latency</th></tr></thead>
+              <thead><tr><th>Call &amp; Meta-Prompt</th><th>Taxonomy Path &amp; Elo</th><th>Status</th><th>Score</th><th>Latency / WPM</th></tr></thead>
               <tbody id="rd-items-tbody"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- 5C. INDIVIDUAL CALL DRILL-DOWN (Coval Split Pane: Progress / Tool Calls / Workflow) -->
+      <!-- 5C. CALL DRILLDOWN -->
       <section class="view" id="view-item-detail">
         <div class="panel" style="padding:12px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
           <div>
@@ -593,62 +444,38 @@
             <strong style="font-size:18px;" id="id-score"></strong>
           </div>
         </div>
-
         <div class="tabs">
           <div class="tab active" data-tab="progress" onclick="switchItemTab('progress')">Progress &amp; Sentiment</div>
           <div class="tab" data-tab="tools" onclick="switchItemTab('tools')">Tool Calls</div>
           <div class="tab" data-tab="workflow" onclick="switchItemTab('workflow')">Workflow</div>
-          <div class="tab" data-tab="checks" onclick="switchItemTab('checks')">SQLite &amp; Custom Metrics</div>
+          <div class="tab" data-tab="checks" onclick="switchItemTab('checks')">Double-Critic &amp; Metrics</div>
         </div>
-
         <div class="split-pane">
           <div class="pane-left" id="item-left-pane"></div>
           <div class="pane-right" id="item-right-pane"></div>
         </div>
       </section>
 
-      <!-- 6. MONITORING & LIVE MIC CALL TESTER -->
+      <!-- 6. LIVE MIC CALL -->
       <section class="view" id="view-monitoring">
-        <div class="grid-2">
-          <div class="panel">
-            <div class="panel-head">
-              <h3 class="panel-title">Live Human-in-the-Loop Voice Call</h3>
-              <span class="tag" id="live-call-id">No active call</span>
-            </div>
-            <div style="display:flex;gap:8px;margin-bottom:12px;">
-              <select id="live-preset"></select>
-              <button class="btn btn-primary" onclick="startLiveCall()">Start / Reset Call</button>
-            </div>
-            <div id="live-persona-hint" style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12.5px;color:var(--text-dim);margin-bottom:12px;"></div>
-            <div id="live-transcript" class="chat-list" style="min-height:190px;max-height:280px;overflow-y:auto;background:#0e1013;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;"></div>
-            <audio id="live-agent-audio" controls autoplay></audio>
-            <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;">
-              <button class="mic-btn" id="live-mic-btn" onclick="toggleMicRecording()">&#127908; Record Voice</button>
-              <span id="live-mic-status" style="font-size:12px;color:var(--text-muted);">Click to record, click again to send.</span>
-            </div>
-            <div style="display:flex;gap:8px;margin-top:10px;">
-              <input type="text" id="live-text-input" placeholder="Or type your message and press Enter..." onkeydown="if(event.key==='Enter') sendLiveText()" />
-              <button class="btn" onclick="sendLiveText()">Send</button>
-            </div>
+        <div class="panel" style="max-width:860px;">
+          <div class="panel-head">
+            <h3 class="panel-title">Live Human-in-the-Loop Call (Any Configured Simulator)</h3>
+            <span class="tag" id="live-call-id">No active call</span>
           </div>
-
-          <div class="panel">
-            <div class="panel-head">
-              <h3 class="panel-title">Live Observability &amp; SQLite Database Z</h3>
-              <button class="btn btn-sm" onclick="refreshDatabaseZ()">&#8635; Refresh DB</button>
-            </div>
-            <div class="field">
-              <label>Agent Screen Status</label>
-              <pre id="live-screen-box" style="margin:0;background:#0e1013;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:11.5px;white-space:pre-wrap;color:#bef264;">Waiting for call...</pre>
-            </div>
-            <div class="field">
-              <label>Live Tool &amp; RAG Trace</label>
-              <pre id="live-trace-box" style="margin:0;max-height:160px;overflow:auto;background:#0e1013;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:11.5px;color:var(--text-dim);">[]</pre>
-            </div>
-            <div class="field" style="margin-bottom:0;">
-              <label>Database Z Ground-Truth Tables (Tickets / NIN &amp; SIM Actions / Escalations)</label>
-              <pre id="live-db-box" style="margin:0;max-height:200px;overflow:auto;background:#0e1013;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:11.5px;color:#cbd5e1;">Loading...</pre>
-            </div>
+          <div style="display:flex;gap:10px;margin-bottom:14px;">
+            <select id="live-simulator"></select>
+            <button class="btn btn-primary" onclick="startLiveCall()">Start / Reset Call</button>
+          </div>
+          <div id="live-transcript" class="chat-list" style="min-height:220px;max-height:340px;overflow-y:auto;background:#0e1013;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;"></div>
+          <audio id="live-agent-audio" controls autoplay></audio>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;">
+            <button class="mic-btn" id="live-mic-btn" onclick="toggleMicRecording()">&#127908; Record Voice</button>
+            <span id="live-mic-status" style="font-size:12px;color:var(--text-muted);">Select a Simulator and click Start / Reset Call.</span>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <input type="text" id="live-text-input" placeholder="Or type your message and press Enter..." onkeydown="if(event.key==='Enter') sendLiveText()" />
+            <button class="btn" onclick="sendLiveText()">Send</button>
           </div>
         </div>
       </section>
@@ -659,21 +486,19 @@
 <!-- MODAL: NEW METRIC -->
 <div class="modal-bg" id="modal-metric">
   <div class="modal">
-    <div class="modal-head"><h3>New Metric</h3><button class="close-x" onclick="closeModals()">&times;</button></div>
-    <div class="field"><label>Display Name</label><input type="text" id="nm-name" placeholder="e.g. Refund SLA Compliance" /></div>
-    <div class="field"><label>Tag</label><input type="text" id="nm-tag" placeholder="refund_sla_check" /></div>
+    <div class="modal-head"><h3>New Custom Metric</h3><button class="close-x" onclick="closeModals()">&times;</button></div>
+    <div class="field"><label>Display Name</label><input type="text" id="nm-name" placeholder="e.g. Verified User Before Sharing Info" /></div>
+    <div class="field"><label>Tag</label><input type="text" id="nm-tag" placeholder="verification_check" /></div>
     <div class="field">
       <label>Manager Type</label>
       <select id="nm-type">
         <option>LLM Binary Metric</option>
         <option>LLM Binary Tool Call</option>
-        <option>SQLite Ground-Truth Check</option>
         <option>Sentiment Analysis</option>
-        <option>Workflow Graph Check</option>
       </select>
     </div>
-    <div class="field"><label>Question</label><textarea id="nm-question" placeholder="Ask a yes or no question to evaluate your transcript or tool calls..."></textarea></div>
-    <div class="field"><label>Description</label><input type="text" id="nm-desc" placeholder="Short description of what this metric checks" /></div>
+    <div class="field"><label>YES/NO Evaluation Question</label><textarea id="nm-question" placeholder="Ask a clear YES or NO question to grade each transcript..."></textarea></div>
+    <div class="field"><label>Description</label><input type="text" id="nm-desc" placeholder="What does this metric catch?" /></div>
     <div style="display:flex;justify-content:flex-end;gap:10px;">
       <button class="btn" onclick="closeModals()">Cancel</button>
       <button class="btn btn-primary" onclick="saveNewMetric()">Create Metric</button>
@@ -684,24 +509,21 @@
 <!-- MODAL: NEW SIMULATOR -->
 <div class="modal-bg" id="modal-simulator">
   <div class="modal">
-    <div class="modal-head"><h3>New Simulator</h3><button class="close-x" onclick="closeModals()">&times;</button></div>
-    <div class="field"><label>Display Name</label><input type="text" id="ns-name" placeholder="e.g. NaijaTel Outbound Collections" /></div>
-    <div class="field"><label>Tag</label><input type="text" id="ns-tag" placeholder="naijatel_outbound" /></div>
+    <div class="modal-head"><h3>Configure New Agent Simulator</h3><button class="close-x" onclick="closeModals()">&times;</button></div>
+    <div class="field"><label>Agent Name</label><input type="text" id="ns-name" placeholder="e.g. Support Voice Agent v1" /></div>
     <div class="grid-2">
       <div class="field">
-        <label>Simulator Type</label>
-        <select id="ns-type"><option>Inbound Voice Agent</option><option>Outbound Voice Agent</option><option>Chat Agent</option></select>
+        <label>Agent Type</label>
+        <select id="ns-type"><option>Voice Agent</option><option>Outbound Voice Agent</option><option>Chat Agent</option></select>
       </div>
-      <div class="field">
-        <label>Target Model (Ollama)</label>
-        <input type="text" id="ns-model" value="qwen2.5:7b" />
-      </div>
+      <div class="field"><label>Model Name (Ollama / OpenAI-compat)</label><input type="text" id="ns-model" value="qwen2.5:7b" /></div>
     </div>
-    <div class="field"><label>Simulator System Prompt (leave blank for default NaijaTel prompt)</label><textarea id="ns-prompt" placeholder="Enter system prompt for the agent being tested..."></textarea></div>
-    <div class="field"><label>Description</label><input type="text" id="ns-desc" placeholder="Description of this agent configuration" /></div>
+    <div class="field"><label>Optional Custom API Base URL (blank = local Ollama)</label><input type="text" id="ns-url" placeholder="http://127.0.0.1:11434/v1" /></div>
+    <div class="field"><label>Agent System Prompt (Required)</label><textarea id="ns-prompt" style="min-height:130px;" placeholder="Paste the exact system prompt & rules of the agent you want to test..."></textarea></div>
+    <div class="field"><label>Description</label><input type="text" id="ns-desc" placeholder="Short summary of this agent" /></div>
     <div style="display:flex;justify-content:flex-end;gap:10px;">
       <button class="btn" onclick="closeModals()">Cancel</button>
-      <button class="btn btn-primary" onclick="saveNewSimulator()">Create Simulator</button>
+      <button class="btn btn-primary" onclick="saveNewSimulator()">Save Simulator</button>
     </div>
   </div>
 </div>
@@ -709,19 +531,28 @@
 <!-- MODAL: LAUNCH EVALUATION -->
 <div class="modal-bg" id="modal-launch">
   <div class="modal">
-    <div class="modal-head"><h3>Launch Evaluation</h3><button class="close-x" onclick="closeModals()">&times;</button></div>
+    <div class="modal-head"><h3>Launch Seedless Evaluation Run</h3><button class="close-x" onclick="closeModals()">&times;</button></div>
     <div class="field"><label>Select Test Set</label><select id="le-testset"></select></div>
-    <div class="field"><label>Select Simulator</label><select id="le-simulator"></select></div>
-    <div class="grid-2">
-      <div class="field"><label>Max Calls to Simulate</label><input type="number" id="le-count" value="3" min="1" max="10" /></div>
+    <div class="field"><label>Select Target Simulator</label><select id="le-simulator"></select></div>
+    <div class="grid-3">
       <div class="field">
-        <label>Use Full Simula Taxonomy &amp; Elo</label>
-        <select id="le-simula"><option value="true">Yes — Auto Taxonomy + Elo</option><option value="false">No — Direct Test Set Slots</option></select>
+        <label>Simulation Mode</label>
+        <select id="le-mode"><option value="voice">Voice (TTS + STT)</option><option value="text">Fast Text (10x Faster)</option></select>
+      </div>
+      <div class="field"><label>Scenarios (N)</label><input type="number" id="le-count" value="3" min="1" max="12" /></div>
+      <div class="field"><label>Denoising (Repeat N&times;)</label><input type="number" id="le-repeats" value="1" min="1" max="10" /></div>
+    </div>
+    <div class="grid-3">
+      <div class="field"><label>Taxonomy Depth (D)</label><input type="number" id="le-depth" value="2" min="1" max="3" /></div>
+      <div class="field"><label>Complexification (c)</label><input type="number" id="le-comp" value="0.5" min="0" max="1" step="0.1" /></div>
+      <div class="field">
+        <label>Double-Critic</label>
+        <select id="le-dc"><option value="true">Enabled (Anti-Sycophancy)</option><option value="false">Single Critic</option></select>
       </div>
     </div>
     <div class="field">
-      <label>Select Metrics</label>
-      <div id="le-metrics-list" style="max-height:130px;overflow:auto;background:#0e1013;border:1px solid var(--border);border-radius:8px;padding:8px 10px;"></div>
+      <label>Attach Custom Metrics</label>
+      <div id="le-metrics-list" style="max-height:110px;overflow:auto;background:#0e1013;border:1px solid var(--border);border-radius:8px;padding:8px 10px;"></div>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:10px;">
       <button class="btn" onclick="closeModals()">Cancel</button>
@@ -732,32 +563,13 @@
 
 <script>
 const STATE = {
-  view: 'home',
-  testSets: [],
-  metrics: [],
-  simulators: [],
-  runs: [],
-  currentRun: null,
-  currentItem: null,
-  currentItemTab: 'progress',
-  pollTimer: null,
-  // New Test Set draft
-  draftScenarios: [],
-  draftNodes: ['Start', 'lookup_subscriber', 'verify_caller', 'open_dispute_ticket'],
-  // Live call
-  liveSessionId: null,
-  livePresets: [],
-  isRecording: false,
-  audioCtx: null,
-  mediaStream: null,
-  pcmChunks: [],
-  processor: null,
+  view: 'home', testSets: [], metrics: [], simulators: [], runs: [],
+  currentRun: null, currentItem: null, currentItemTab: 'progress', pollTimer: null,
+  draftScenarios: [], draftNodes: [], previewedTaxonomies: [],
+  liveSessionId: null, isRecording: false, audioCtx: null, mediaStream: null, pcmChunks: [], processor: null,
 };
 
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-}
-
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 function verdictBadge(v) {
   const u = (v || '').toUpperCase();
   if (u === 'PASS' || u === 'COMPLETED') return `<span class="badge badge-pass"><span class="status-dot dot-pass"></span>${esc(u)}</span>`;
@@ -765,7 +577,6 @@ function verdictBadge(v) {
   if (u === 'RUNNING') return `<span class="badge badge-run"><span class="status-dot dot-run"></span>RUNNING</span>`;
   return `<span class="badge badge-fail"><span class="status-dot dot-fail"></span>${esc(u || 'FAIL')}</span>`;
 }
-
 async function api(path, opts = {}) {
   const res = await fetch(path, opts);
   if (!res.ok) throw new Error(await res.text());
@@ -777,224 +588,213 @@ function switchView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   const el = document.getElementById('view-' + name);
   if (el) el.classList.add('active');
-
   document.querySelectorAll('.nav-item').forEach(n => {
     const dv = n.getAttribute('data-view');
-    const isActive = dv === name ||
-      (dv === 'testsets' && name === 'new-testset') ||
-      (dv === 'runs' && (name === 'run-detail' || name === 'item-detail'));
-    n.classList.toggle('active', isActive);
+    n.classList.toggle('active', dv === name || (dv === 'testsets' && name === 'new-testset') || (dv === 'runs' && (name === 'run-detail' || name === 'item-detail')));
   });
-
   const titles = {
-    'home': ['Home', ''],
-    'testsets': ['Test Sets', ''],
-    'new-testset': ['New Test Set', '<a onclick="switchView(\'testsets\')">Test Sets</a> / New'],
-    'metrics': ['Metrics', ''],
-    'simulators': ['Configure Simulators', ''],
-    'runs': ['Runs', ''],
-    'run-detail': [STATE.currentRun ? `Run on ${STATE.currentRun.test_set_name}` : 'Run Detail', '<a onclick="switchView(\'runs\')">Runs</a> / ' + (STATE.currentRun ? STATE.currentRun.run_id : '')],
-    'item-detail': [STATE.currentItem ? STATE.currentItem.call_id : 'Call Audit',
-      `<a onclick="switchView('runs')">Runs</a> / <a onclick="openRunDetail('${STATE.currentRun?.run_id || ''}')">${STATE.currentRun?.run_id || ''}</a> / ${STATE.currentItem?.call_id || ''}`],
-    'monitoring': ['Monitoring & Live Voice Call', ''],
+    'home': ['Home', ''], 'testsets': ['Test Sets', ''],
+    'new-testset': ['New Seedless Test Set', '<a onclick="switchView(\'testsets\')">Test Sets</a> / New'],
+    'metrics': ['Metrics', ''], 'simulators': ['Configure Simulators', ''], 'runs': ['Runs', ''],
+    'run-detail': [STATE.currentRun ? `Run on ${STATE.currentRun.test_set_name}` : 'Run Detail', '<a onclick="switchView(\'runs\')">Runs</a> / ' + (STATE.currentRun?.run_id || '')],
+    'item-detail': [STATE.currentItem?.call_id || 'Call Audit', `<a onclick="switchView('runs')">Runs</a> / <a onclick="openRunDetail('${STATE.currentRun?.run_id || ''}')">${STATE.currentRun?.run_id || ''}</a> / ${STATE.currentItem?.call_id || ''}`],
+    'monitoring': ['Live Mic Call Tester', ''],
   };
-  const [t, bc] = titles[name] || ['Simula', ''];
+  const [t, bc] = titles[name] || ['SIMULA', ''];
   document.getElementById('page-title').textContent = t;
   document.getElementById('breadcrumb').innerHTML = bc;
 
   const actions = document.getElementById('topbar-actions');
   if (name === 'metrics') {
-    actions.innerHTML = `<button class="btn" onclick="openModal('modal-metric')">+ Add a new Metric</button>
-      <button class="btn btn-primary" onclick="openLaunchModal()">&#9654; Launch Evaluation</button>`;
+    actions.innerHTML = `<button class="btn" onclick="openModal('modal-metric')">+ New Metric</button><button class="btn btn-primary" onclick="openLaunchModal()">&#9654; Launch Evaluation</button>`;
   } else if (name === 'simulators') {
-    actions.innerHTML = `<button class="btn" onclick="openModal('modal-simulator')">+ New Simulator</button>
-      <button class="btn btn-primary" onclick="openLaunchModal()">&#9654; Launch Evaluation</button>`;
+    actions.innerHTML = `<button class="btn" onclick="openModal('modal-simulator')">+ New Simulator</button><button class="btn btn-primary" onclick="openLaunchModal()">&#9654; Launch Evaluation</button>`;
   } else {
-    actions.innerHTML = `<button class="btn" onclick="openNewTestSet()">+ Create Test Set</button>
-      <button class="btn btn-primary" onclick="openLaunchModal()">&#9654; Launch Evaluation</button>`;
+    actions.innerHTML = `<button class="btn" onclick="openNewTestSet()">+ Create Test Set</button><button class="btn btn-primary" onclick="openLaunchModal()">&#9654; Launch Evaluation</button>`;
   }
-
-  if (name === 'monitoring') refreshDatabaseZ();
 }
 
 async function loadAll() {
   const [ov, ts, ms, sims, runs] = await Promise.all([
-    api('/api/overview'),
-    api('/api/test-sets'),
-    api('/api/metrics'),
-    api('/api/simulators'),
-    api('/api/runs'),
+    api('/api/overview'), api('/api/test-sets'), api('/api/metrics'), api('/api/simulators'), api('/api/runs'),
   ]);
-  STATE.testSets = ts;
-  STATE.metrics = ms;
-  STATE.simulators = sims;
-  STATE.runs = runs;
+  STATE.testSets = ts; STATE.metrics = ms; STATE.simulators = sims; STATE.runs = runs;
+  document.getElementById('sb-model').textContent = ov.target_model + (ov.voice_ready ? ' • Voice Ready' : ' • Text Mode');
 
-  document.getElementById('sb-model').textContent = ov.target_model + ' + NIM';
-  document.getElementById('sb-db-count').textContent = `Database Z: ${ov.db_subscribers.toLocaleString()} lines`;
-
-  renderHome(ov);
-  renderTestSets();
-  renderMetrics();
-  renderSimulators();
-  renderRuns();
-
-  if (!STATE.livePresets.length && ov.live_presets) {
-    STATE.livePresets = ov.live_presets;
-    const sel = document.getElementById('live-preset');
-    sel.innerHTML = ov.live_presets.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
-    document.getElementById('live-persona-hint').innerHTML = ov.live_presets[0]?.hint_html || '';
-    sel.onchange = () => {
-      const f = STATE.livePresets.find(x => x.name === sel.value);
-      if (f) document.getElementById('live-persona-hint').innerHTML = f.hint_html;
-    };
-  }
-}
-
-function renderHome(ov) {
   document.getElementById('home-kpis').innerHTML = `
-    <div class="kpi"><div class="kpi-label">Evaluation Runs</div><div class="kpi-val">${ov.total_runs}</div><div class="kpi-sub">${ov.total_calls} total simulated calls</div></div>
-    <div class="kpi"><div class="kpi-label">Overall Pass Rate</div><div class="kpi-val" style="color:var(--lime)">${ov.overall_pass_rate}%</div><div class="kpi-sub">SQLite + Policy verified</div></div>
-    <div class="kpi"><div class="kpi-label">Average Score</div><div class="kpi-val">${ov.avg_score}/100</div><div class="kpi-sub">Dual-Critic grounded</div></div>
-    <div class="kpi"><div class="kpi-label">Database Z Writes</div><div class="kpi-val">${ov.tickets} / ${ov.actions} / ${ov.escalations}</div><div class="kpi-sub">Tickets / NIN+SIM / Esc</div></div>
+    <div class="kpi"><div class="kpi-label">Simulators</div><div class="kpi-val">${ov.total_simulators}</div><div class="kpi-sub">Configured agents</div></div>
+    <div class="kpi"><div class="kpi-label">Test Sets</div><div class="kpi-val">${ov.total_test_sets}</div><div class="kpi-sub">Seedless &amp; custom</div></div>
+    <div class="kpi"><div class="kpi-label">Overall Pass Rate</div><div class="kpi-val" style="color:var(--lime)">${ov.overall_pass_rate}%</div><div class="kpi-sub">${ov.total_calls} calls across ${ov.total_runs} runs</div></div>
+    <div class="kpi"><div class="kpi-label">Average Score</div><div class="kpi-val">${ov.avg_score}/100</div><div class="kpi-sub">Double-Critic graded</div></div>
   `;
-  const rows = STATE.runs.slice(0, 6).map(r => `
+
+  document.getElementById('home-recent-runs').innerHTML = runs.slice(0, 6).map(r => `
     <tr class="clickable" onclick="openRunDetail('${esc(r.run_id)}')">
-      <td>${verdictBadge(r.status)}</td>
-      <td><code>${esc(r.run_id)}</code></td>
-      <td>${esc(r.test_set_name)}</td>
-      <td>${r.passed_calls}/${r.total_calls}</td>
-      <td><strong>${r.avg_score}/100</strong></td>
+      <td>${verdictBadge(r.status)}</td><td><code>${esc(r.run_id)}</code></td><td>${esc(r.test_set_name)}</td>
+      <td><span class="tag">${esc(r.mode)}</span></td><td><strong>${r.passed_calls}/${r.total_calls}</strong> (${r.avg_score})</td>
     </tr>
-  `).join('') || `<tr><td colspan="5" style="color:var(--text-muted)">No runs yet — click Launch Evaluation.</td></tr>`;
-  document.getElementById('home-recent-runs').innerHTML = rows;
-}
+  `).join('') || `<tr><td colspan="5" style="color:var(--text-muted)">No runs yet — create a Simulator and Test Set to begin.</td></tr>`;
 
-function renderTestSets() {
-  document.getElementById('testsets-tbody').innerHTML = STATE.testSets.map(t => {
-    const count = Array.isArray(t.elements) ? t.elements.length : (t.elements?.nodes?.length || 1);
-    return `
-      <tr>
-        <td><strong>${esc(t.name)}</strong></td>
-        <td style="color:var(--text-dim)">${esc(t.description)}</td>
-        <td><span class="tag">${esc(t.set_type)}</span></td>
-        <td>${count}</td>
-        <td style="color:var(--text-muted)">${esc(t.created_at)}</td>
-        <td><button class="btn btn-sm btn-primary" onclick="openLaunchModal('${esc(t.id)}')">&#9654; Run</button></td>
-      </tr>
-    `;
-  }).join('');
-}
+  document.getElementById('testsets-tbody').innerHTML = ts.map(t => `
+    <tr>
+      <td><strong>${esc(t.name)}</strong></td>
+      <td><span class="tag">${esc(t.set_type)}</span></td>
+      <td style="color:var(--text-dim)">${esc(t.instructions || t.description)}</td>
+      <td>${(t.taxonomies || []).length} factor tree(s)</td>
+      <td style="color:var(--text-muted)">${esc(t.created_at)}</td>
+      <td style="display:flex;gap:6px;">
+        <button class="btn btn-sm btn-primary" onclick="openLaunchModal('${esc(t.id)}')">&#9654; Run</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteTestSet('${esc(t.id)}')">Delete</button>
+      </td>
+    </tr>
+  `).join('') || `<tr><td colspan="6"><div class="empty-state"><strong>No Test Sets Yet</strong>Click "+ Create Test Set" and type any plain-English instruction y to build a seedless taxonomy from scratch.</div></td></tr>`;
 
-function renderMetrics() {
-  document.getElementById('metrics-tbody').innerHTML = STATE.metrics.map(m => `
+  document.getElementById('metrics-tbody').innerHTML = ms.map(m => `
     <tr>
       <td><strong>${esc(m.name)}</strong><div style="font-size:11.5px;color:var(--text-muted);">${esc(m.question)}</div></td>
       <td><span class="tag">${esc(m.manager_type)}</span></td>
       <td style="color:var(--text-dim)">${esc(m.description)}</td>
       <td><button class="btn btn-sm btn-danger" onclick="deleteMetric('${esc(m.id)}')">Delete</button></td>
     </tr>
-  `).join('');
-}
+  `).join('') || `<tr><td colspan="4"><div class="empty-state"><strong>No Custom Metrics Yet</strong>Double-Critic and Sentiment run automatically; add custom YES/NO binary metrics here.</div></td></tr>`;
 
-function renderSimulators() {
-  document.getElementById('simulators-tbody').innerHTML = STATE.simulators.map(s => `
+  document.getElementById('simulators-tbody').innerHTML = sims.map(s => `
     <tr>
       <td><strong>${esc(s.name)}</strong></td>
       <td><span class="tag">${esc(s.sim_type)}</span></td>
       <td><code>${esc(s.model_name)}</code></td>
-      <td style="color:var(--text-dim)">${esc(s.description)}</td>
+      <td style="color:var(--text-dim)">${esc(s.description || s.prompt.slice(0, 90) + '...')}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="deleteSimulator('${esc(s.id)}')">Delete</button></td>
     </tr>
-  `).join('');
+  `).join('') || `<tr><td colspan="5"><div class="empty-state"><strong>No Simulators Configured</strong>Click "+ New Simulator" and paste the system prompt of any AI agent you want to evaluate.</div></td></tr>`;
+
+  document.getElementById('runs-tbody').innerHTML = runs.map(r => `
+    <tr class="clickable" onclick="openRunDetail('${esc(r.run_id)}')">
+      <td>${verdictBadge(r.status)}</td><td><code>${esc(r.run_id)}</code></td><td><strong>${esc(r.test_set_name)}</strong></td>
+      <td style="color:var(--text-dim)">${esc(r.simulator_name)}</td><td><span class="tag">${esc(r.mode)}${r.denoising_repeats > 1 ? ' ' + r.denoising_repeats + 'x' : ''}</span></td>
+      <td><strong>${r.passed_calls}/${r.total_calls}</strong> (${r.avg_score}/100)</td><td>${r.coverage_pct ? r.coverage_pct + '%' : '—'}</td><td style="color:var(--text-muted)">${esc(r.created_at)}</td>
+    </tr>
+  `).join('') || `<tr><td colspan="8" style="color:var(--text-muted)">No evaluation runs yet.</td></tr>`;
+
+  const liveSel = document.getElementById('live-simulator');
+  liveSel.innerHTML = sims.length
+    ? sims.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.model_name)})</option>`).join('')
+    : `<option value="">-- Create a Simulator first --</option>`;
 }
 
-function renderRuns() {
-  document.getElementById('runs-tbody').innerHTML = STATE.runs.map(r => `
-    <tr class="clickable" onclick="openRunDetail('${esc(r.run_id)}')">
-      <td>${verdictBadge(r.status)}</td>
-      <td><code>${esc(r.run_id)}</code></td>
-      <td><strong>${esc(r.test_set_name)}</strong></td>
-      <td style="color:var(--text-dim)">${esc(r.simulator_name)}</td>
-      <td><strong>${r.passed_calls}/${r.total_calls}</strong> <span style="color:var(--text-muted)">(${r.avg_score}/100)</span></td>
-      <td style="color:var(--text-muted)">${esc(r.created_at)}</td>
-      <td style="color:var(--text-dim)">${esc(r.created_by)}</td>
-    </tr>
-  `).join('') || `<tr><td colspan="7" style="color:var(--text-muted)">No runs yet.</td></tr>`;
+// --- Seedless Taxonomy Tree Renderer ---
+function renderNodeHTML(node) {
+  const ch = (node.children || []).map(c => renderNodeHTML(c)).join('');
+  return `<li class="tax-li"><span class="tax-node-name">${esc(node.name)}</span><span class="tax-node-desc">${esc(node.description || '')}</span>${ch ? `<ul class="tax-ul">${ch}</ul>` : ''}</li>`;
+}
+function renderTaxonomiesHTML(taxList) {
+  if (!taxList || !taxList.length) return '<div style="color:var(--text-muted)">No taxonomy generated yet.</div>';
+  return taxList.map(t => `
+    <div class="tax-factor">
+      <div class="tax-factor-title">${esc(t.factor_name)} <span style="color:var(--text-muted);font-weight:400;">— ${esc(t.factor_description || '')}</span></div>
+      <ul class="tax-ul">${(t.root?.children || []).map(c => renderNodeHTML(c)).join('')}</ul>
+    </div>
+  `).join('');
 }
 
 // --- New Test Set Builder ---
 function openNewTestSet() {
-  STATE.draftScenarios = [
-    { issue_type: 'failed_data_bundle', mood: 'angry', audio_condition: 'lagos_traffic', prompt: 'Call my agent about a failed 5,000 naira 20GB data bundle.' }
-  ];
-  STATE.draftNodes = ['Start', 'lookup_subscriber', 'verify_caller', 'open_dispute_ticket'];
-  renderDraftScenarios();
-  renderDraftGraph();
+  STATE.draftScenarios = []; STATE.draftNodes = []; STATE.previewedTaxonomies = [];
+  document.getElementById('tax-preview-box').innerHTML = '';
+  document.getElementById('tax-preview-status').textContent = '';
+  renderDraftScenarios(); renderDraftGraph();
   switchView('new-testset');
 }
-
 function onTestSetMode(mode) {
-  ['Scenario', 'Transcript', 'Workflow'].forEach(m => {
+  ['Simula', 'Scenario', 'Transcript', 'Workflow'].forEach(m => {
     document.getElementById('nts-mode-' + m).style.display = m === mode ? 'block' : 'none';
     document.getElementById('ro-' + m).classList.toggle('selected', m === mode);
   });
 }
-
+async function previewTaxonomy() {
+  const instructions = document.getElementById('nts-instructions').value.trim();
+  if (!instructions) { alert('Enter plain-English instructions y first.'); return; }
+  const btn = document.getElementById('btn-preview-tax');
+  const st = document.getElementById('tax-preview-status');
+  btn.disabled = true; st.textContent = 'Running Algorithm 1 (Factor Disentanglement + Best-of-N + Critic)...';
+  try {
+    const res = await api('/api/simula/preview-taxonomy', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        instructions,
+        n_factors: parseInt(document.getElementById('nts-factors').value || '3', 10),
+        depth: parseInt(document.getElementById('nts-depth').value || '2', 10),
+        best_of_n: parseInt(document.getElementById('nts-bon').value || '2', 10),
+      }),
+    });
+    STATE.previewedTaxonomies = res.taxonomies || [];
+    document.getElementById('tax-preview-box').innerHTML = renderTaxonomiesHTML(STATE.previewedTaxonomies);
+    st.textContent = `Built ${STATE.previewedTaxonomies.length} factor trees cleanly!`;
+  } catch (e) { st.textContent = 'Error: ' + e.message; }
+  finally { btn.disabled = false; }
+}
 function addScenarioElement() {
-  const issue = document.getElementById('sc-issue').value;
-  const mood = document.getElementById('sc-mood').value;
   const prompt = document.getElementById('sc-prompt').value.trim();
   if (!prompt) return;
-  STATE.draftScenarios.push({ issue_type: issue, mood, audio_condition: 'lagos_traffic', prompt });
+  STATE.draftScenarios.push({ prompt });
   document.getElementById('sc-prompt').value = '';
   renderDraftScenarios();
 }
-
 function renderDraftScenarios() {
   document.getElementById('nts-scenario-list').innerHTML = STATE.draftScenarios.map((s, i) => `
-    <tr>
-      <td><span class="tag">${esc(s.issue_type)}</span></td>
-      <td>${esc(s.mood)}</td>
-      <td>${esc(s.prompt)}</td>
-      <td><button class="btn btn-sm btn-danger" onclick="STATE.draftScenarios.splice(${i},1);renderDraftScenarios();">&times;</button></td>
-    </tr>
-  `).join('');
+    <tr><td>${esc(s.prompt)}</td><td><button class="btn btn-sm btn-danger" onclick="STATE.draftScenarios.splice(${i},1);renderDraftScenarios();">&times;</button></td></tr>
+  `).join('') || `<tr><td colspan="2" style="color:var(--text-muted)">Add one or more plain-English scenarios above.</td></tr>`;
 }
-
+async function uploadWavForTranscript() {
+  const fileInput = document.getElementById('nts-wav-file');
+  if (!fileInput.files.length) { alert('Select a .wav file first.'); return; }
+  const fd = new FormData(); fd.append('audio', fileInput.files[0]);
+  const res = await api('/api/transcribe-audio', { method: 'POST', body: fd });
+  document.getElementById('nts-transcript-json').value = JSON.stringify([
+    { role: 'user', content: res.transcript }
+  ], null, 2);
+}
 function addGraphNode() {
   const val = document.getElementById('graph-node-name').value.trim();
   if (!val) return;
-  STATE.draftNodes.push(val);
-  document.getElementById('graph-node-name').value = '';
+  STATE.draftNodes.push(val); document.getElementById('graph-node-name').value = '';
   renderDraftGraph();
 }
-
 function renderDraftGraph() {
   document.getElementById('nts-graph-board').innerHTML = STATE.draftNodes.map((n, i) =>
-    `<span class="g-node">${esc(n)}</span>` + (i < STATE.draftNodes.length - 1 ? `<span class="g-arrow">&#8594;</span>` : '')
-  ).join('');
+    `<span class="g-node">${esc(n)}</span>` + (i < STATE.draftNodes.length - 1 ? `<span style="color:var(--text-muted)">&#8594;</span>` : '')
+  ).join('') || `<span style="color:var(--text-muted)">Add nodes to define expected conversation states.</span>`;
 }
-
 async function saveNewTestSet() {
-  const name = document.getElementById('nts-name').value.trim() || 'Custom NaijaTel Suite';
+  const name = document.getElementById('nts-name').value.trim() || 'Untitled Test Set';
   const owner = document.getElementById('nts-owner').value.trim();
-  const description = document.getElementById('nts-desc').value.trim() || 'Custom test set';
+  const description = document.getElementById('nts-desc').value.trim();
   const mode = document.querySelector('input[name="nts-type"]:checked').value;
-  let elements = STATE.draftScenarios;
-  if (mode === 'Transcript') {
+  let instructions = document.getElementById('nts-instructions').value.trim() || description;
+  let elements = [];
+  if (mode === 'Scenario') elements = STATE.draftScenarios;
+  else if (mode === 'Transcript') {
     try { elements = JSON.parse(document.getElementById('nts-transcript-json').value); }
     catch { alert('Invalid transcript JSON'); return; }
   } else if (mode === 'Workflow') {
     elements = { nodes: STATE.draftNodes.map((label, idx) => ({ id: 'n' + idx, label })) };
   }
   await api('/api/test-sets', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, owner, description, set_type: mode, elements }),
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      name, owner, description, set_type: mode, instructions,
+      simula_config: {
+        n_factors: parseInt(document.getElementById('nts-factors').value || '3', 10),
+        depth: parseInt(document.getElementById('nts-depth').value || '2', 10),
+        best_of_n: parseInt(document.getElementById('nts-bon').value || '2', 10),
+      },
+      taxonomies: STATE.previewedTaxonomies,
+      elements,
+    }),
   });
-  await loadAll();
-  switchView('testsets');
+  await loadAll(); switchView('testsets');
 }
+async function deleteTestSet(id) { await api('/api/test-sets/' + id, { method: 'DELETE' }); await loadAll(); }
 
 // --- Modals ---
 function openModal(id) { document.getElementById(id).classList.add('open'); }
@@ -1002,8 +802,7 @@ function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.c
 
 async function saveNewMetric() {
   await api('/api/metrics', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
       name: document.getElementById('nm-name').value.trim() || 'Custom Metric',
       tag: document.getElementById('nm-tag').value.trim(),
@@ -1012,533 +811,301 @@ async function saveNewMetric() {
       description: document.getElementById('nm-desc').value.trim(),
     }),
   });
-  closeModals();
-  await loadAll();
+  closeModals(); await loadAll();
 }
-
-async function deleteMetric(id) {
-  await api('/api/metrics/' + id, { method: 'DELETE' });
-  await loadAll();
-}
+async function deleteMetric(id) { await api('/api/metrics/' + id, { method: 'DELETE' }); await loadAll(); }
 
 async function saveNewSimulator() {
+  const prompt = document.getElementById('ns-prompt').value.trim();
+  if (!prompt) { alert('Agent system prompt is required.'); return; }
   await api('/api/simulators', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
-      name: document.getElementById('ns-name').value.trim() || 'Custom Simulator',
-      tag: document.getElementById('ns-tag').value.trim(),
+      name: document.getElementById('ns-name').value.trim() || 'Custom Agent',
       sim_type: document.getElementById('ns-type').value,
       model_name: document.getElementById('ns-model').value.trim() || 'qwen2.5:7b',
-      prompt: document.getElementById('ns-prompt').value.trim(),
-      description: document.getElementById('ns-desc').value.trim(),
+      base_url: document.getElementById('ns-url').value.trim(),
+      prompt, description: document.getElementById('ns-desc').value.trim(),
     }),
   });
-  closeModals();
-  await loadAll();
+  closeModals(); await loadAll();
 }
+async function deleteSimulator(id) { await api('/api/simulators/' + id, { method: 'DELETE' }); await loadAll(); }
 
 function openLaunchModal(preselectTestSetId = null) {
+  if (!STATE.simulators.length) { alert('Create at least one Simulator (Agent) first!'); openModal('modal-simulator'); return; }
+  if (!STATE.testSets.length) { alert('Create at least one Test Set first!'); openNewTestSet(); return; }
   document.getElementById('le-testset').innerHTML = STATE.testSets.map(t =>
     `<option value="${esc(t.id)}" ${t.id === preselectTestSetId ? 'selected' : ''}>${esc(t.name)} (${esc(t.set_type)})</option>`
   ).join('');
   document.getElementById('le-simulator').innerHTML = STATE.simulators.map(s =>
     `<option value="${esc(s.id)}">${esc(s.name)} — ${esc(s.model_name)}</option>`
   ).join('');
-  document.getElementById('le-metrics-list').innerHTML = STATE.metrics.map(m => `
+  document.getElementById('le-metrics-list').innerHTML = STATE.metrics.length ? STATE.metrics.map(m => `
     <label style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12.5px;cursor:pointer;">
       <input type="checkbox" class="le-met-cb" value="${esc(m.id)}" checked style="accent-color:var(--lime);width:auto;" />
-      <span>${esc(m.name)}</span>
-      <span class="tag" style="margin-left:auto;">${esc(m.manager_type)}</span>
+      <span>${esc(m.name)}</span><span class="tag" style="margin-left:auto;">${esc(m.manager_type)}</span>
     </label>
-  `).join('');
+  `).join('') : `<span style="color:var(--text-muted);font-size:12px;">Default Double-Critic + Sentiment + Elo active.</span>`;
   openModal('modal-launch');
 }
 
 async function launchEvaluation() {
-  const test_set_id = document.getElementById('le-testset').value;
-  const simulator_id = document.getElementById('le-simulator').value;
-  const max_calls = parseInt(document.getElementById('le-count').value || '3', 10);
-  const use_full_simula = document.getElementById('le-simula').value === 'true';
-  const metric_ids = Array.from(document.querySelectorAll('.le-met-cb:checked')).map(c => c.value);
+  const payload = {
+    test_set_id: document.getElementById('le-testset').value,
+    simulator_id: document.getElementById('le-simulator').value,
+    mode: document.getElementById('le-mode').value,
+    max_calls: parseInt(document.getElementById('le-count').value || '3', 10),
+    denoising_repeats: parseInt(document.getElementById('le-repeats').value || '1', 10),
+    depth: parseInt(document.getElementById('le-depth').value || '2', 10),
+    complexity_ratio: parseFloat(document.getElementById('le-comp').value || '0.5'),
+    use_double_critic: document.getElementById('le-dc').value === 'true',
+    metric_ids: Array.from(document.querySelectorAll('.le-met-cb:checked')).map(c => c.value),
+  };
   closeModals();
-  const res = await api('/api/runs/launch', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ test_set_id, simulator_id, max_calls, use_full_simula, metric_ids }),
-  });
-  await loadAll();
-  openRunDetail(res.run_id);
+  const res = await api('/api/runs/launch', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+  await loadAll(); openRunDetail(res.run_id);
 }
 
-// --- Run Summary & Live Polling ---
+// --- Run Summary & Polling ---
 async function openRunDetail(runId) {
   if (!runId) return;
   if (STATE.pollTimer) { clearInterval(STATE.pollTimer); STATE.pollTimer = null; }
   const run = await api('/api/runs/' + runId);
-  STATE.currentRun = run;
-  renderRunDetail(run);
-  switchView('run-detail');
-
+  STATE.currentRun = run; renderRunDetail(run); switchView('run-detail');
   if (run.status === 'RUNNING') {
     STATE.pollTimer = setInterval(async () => {
       const fresh = await api('/api/runs/' + runId);
       STATE.currentRun = fresh;
       if (STATE.view === 'run-detail') renderRunDetail(fresh);
-      if (fresh.status !== 'RUNNING') {
-        clearInterval(STATE.pollTimer);
-        STATE.pollTimer = null;
-        loadAll();
-      }
+      if (fresh.status !== 'RUNNING') { clearInterval(STATE.pollTimer); STATE.pollTimer = null; loadAll(); }
     }, 3500);
   }
 }
-
 function toggleRunLogs() {
   const el = document.getElementById('rd-logs-panel');
   el.style.display = el.style.display === 'none' ? 'block' : 'none';
 }
-
-async function rerunCurrent() {
-  if (!STATE.currentRun) return;
-  const res = await api('/api/runs/launch', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      test_set_id: STATE.currentRun.test_set_id,
-      simulator_id: STATE.currentRun.simulator_id,
-      max_calls: Math.max(1, STATE.currentRun.total_calls || 3),
-      use_full_simula: true,
-      metric_ids: STATE.currentRun.metric_ids || [],
-    }),
-  });
-  openRunDetail(res.run_id);
-}
-
 function renderDonutSVG(sent) {
   const items = [
-    { key: 'rude', label: 'Rude', color: '#ef4444', val: sent.rude || 0 },
-    { key: 'polite', label: 'Polite', color: '#f97316', val: sent.polite || 0 },
-    { key: 'encouraging', label: 'Encouraging', color: '#22c55e', val: sent.encouraging || 0 },
-    { key: 'professional', label: 'Professional', color: '#3b82f6', val: sent.professional || 0 },
+    { label: 'Rude', color: '#ef4444', val: sent.rude || 0 },
+    { label: 'Polite', color: '#f97316', val: sent.polite || 0 },
+    { label: 'Encouraging', color: '#22c55e', val: sent.encouraging || 0 },
+    { label: 'Professional', color: '#3b82f6', val: sent.professional || 0 },
   ];
   const total = items.reduce((a, b) => a + b.val, 0) || 1;
-  const r = 64, c = 2 * Math.PI * r;
-  let offset = 0;
+  const r = 62, c = 2 * Math.PI * r; let offset = 0;
   const segs = items.map(it => {
-    const frac = it.val / total;
-    const len = frac * c;
-    const svg = `<circle cx="90" cy="90" r="${r}" fill="none" stroke="${it.color}" stroke-width="24"
-      stroke-dasharray="${len.toFixed(2)} ${(c - len).toFixed(2)}"
-      stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 90 90)">
-      <title>${it.label}: ${(it.val * 100).toFixed(0)}%</title></circle>`;
-    offset += len;
-    return svg;
+    const len = (it.val / total) * c;
+    const svg = `<circle cx="88" cy="88" r="${r}" fill="none" stroke="${it.color}" stroke-width="22" stroke-dasharray="${len.toFixed(2)} ${(c - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 88 88)"/>`;
+    offset += len; return svg;
   }).join('');
-
-  const legend = items.map(it => `
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;">
-      <span style="width:12px;height:12px;border-radius:3px;background:${it.color};display:inline-block;"></span>
-      <span style="color:var(--text-dim);min-width:96px;">${it.label}</span>
-      <strong>${(it.val * 100).toFixed(0)}%</strong>
-    </div>
-  `).join('');
-
-  return `<svg width="180" height="180" viewBox="0 0 180 180">
-    <circle cx="90" cy="90" r="${r}" fill="none" stroke="#22262e" stroke-width="24"/>
-    ${segs}
-    <text x="90" y="94" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Sentiment</text>
-  </svg><div>${legend}</div>`;
+  const legend = items.map(it => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:13px;"><span style="width:12px;height:12px;border-radius:3px;background:${it.color};display:inline-block;"></span><span style="color:var(--text-dim);min-width:96px;">${it.label}</span><strong>${(it.val * 100).toFixed(0)}%</strong></div>`).join('');
+  return `<svg width="176" height="176" viewBox="0 0 176 176"><circle cx="88" cy="88" r="${r}" fill="none" stroke="#22262e" stroke-width="22"/>${segs}<text x="88" y="92" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">Sentiment</text></svg><div>${legend}</div>`;
 }
-
 function renderRunDetail(run) {
   document.getElementById('rd-title').textContent = `Run on ${run.test_set_name}`;
-  document.getElementById('rd-meta').textContent = `Run ID: ${run.run_id} • ${run.created_at} • Model: ${run.model_name}`;
+  document.getElementById('rd-meta').textContent = `Run ${run.run_id} • ${run.mode.toUpperCase()}${run.denoising_repeats > 1 ? ' • Denoising ' + run.denoising_repeats + 'x' : ''} • Model: ${run.model_name}`;
   document.getElementById('rd-status-badge').innerHTML = verdictBadge(run.status);
   document.getElementById('rd-logs-pre').textContent = (run.logs || []).join('\n');
   document.getElementById('rd-donut-wrap').innerHTML = renderDonutSVG(run.sentiment_summary || {});
-
   document.getElementById('rd-kpis').innerHTML = `
     <div class="kpi"><div class="kpi-label">Pass Rate</div><div class="kpi-val" style="color:var(--lime)">${run.passed_calls}/${run.total_calls}</div></div>
     <div class="kpi"><div class="kpi-label">Avg Score</div><div class="kpi-val">${run.avg_score}/100</div></div>
     <div class="kpi"><div class="kpi-label">Avg Latency</div><div class="kpi-val">${Math.round(run.avg_latency_ms)} ms</div></div>
-    <div class="kpi"><div class="kpi-label">Coverage</div><div class="kpi-val">${run.coverage_pct ? run.coverage_pct + '%' : '—'}</div></div>
   `;
+
+  const lvlCov = run.coverage?.level_ratio_coverage || {};
+  document.getElementById('rd-level-coverage').innerHTML = Object.entries(lvlCov).map(([lvl, info]) => `
+    <div class="score-row" style="margin-bottom:8px;">
+      <div class="score-row-top" style="font-size:12px;"><span>${esc(lvl)} Coverage</span><span>${info.covered}/${info.total} (${info.pct}%)</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${info.pct}%;background:#84cc16;"></div></div>
+    </div>
+  `).join('');
+
+  const taxPanel = document.getElementById('rd-taxonomy-panel');
+  if (run.taxonomies && run.taxonomies.length) {
+    taxPanel.style.display = 'block';
+    document.getElementById('rd-taxonomy-tree').innerHTML = renderTaxonomiesHTML(run.taxonomies);
+  } else { taxPanel.style.display = 'none'; }
 
   document.getElementById('rd-items-tbody').innerHTML = (run.items || []).map(it => `
     <tr class="clickable" onclick="openItemDetail('${esc(run.run_id)}', '${esc(it.item_id)}')">
-      <td><strong>${esc(it.call_id)}</strong><div style="font-size:12px;color:var(--text-dim);margin-top:2px;">${esc(it.input_summary)}</div></td>
-      <td><span class="tag">${esc(it.issue_type)}</span> <span style="color:var(--text-muted);font-size:12px;">Elo ${Math.round(it.elo_rating || 1500)}</span></td>
-      <td><code style="font-size:11.5px;">${esc(it.db_verified_action)}</code></td>
-      <td>${verdictBadge(it.verdict)}</td>
-      <td><strong>${it.score}/100</strong></td>
-      <td style="color:var(--text-dim)">${Math.round(it.avg_latency_ms || 0)} ms</td>
+      <td><strong>${esc(it.title || it.call_id)}</strong><div style="font-size:12px;color:var(--text-dim);margin-top:2px;">${esc((it.input_summary || '').slice(0, 110))}</div></td>
+      <td><div style="font-size:11.5px;color:var(--text-dim)">${esc(it.taxonomy_path)}</div><span class="tag">Elo ${Math.round(it.elo_rating || 1500)} (${esc(it.complexity)})</span>${it.complexified ? ' <span class="tag" style="color:#fcd34d">complexified</span>' : ''}</td>
+      <td>${verdictBadge(it.verdict)}</td><td><strong>${it.score}/100</strong></td>
+      <td style="color:var(--text-dim)">${Math.round(it.avg_latency_ms || 0)} ms${it.agent_wpm ? ' • ' + Math.round(it.agent_wpm) + ' WPM' : ''}</td>
     </tr>
-  `).join('') || `<tr><td colspan="6" style="color:var(--text-muted)">${run.status === 'RUNNING' ? 'Simulating calls live... page auto-refreshes.' : 'No calls recorded.'}</td></tr>`;
+  `).join('') || `<tr><td colspan="5" style="color:var(--text-muted)">${run.status === 'RUNNING' ? 'Simula generating taxonomies & running calls... auto-refreshing.' : 'No items.'}</td></tr>`;
 }
 
-// --- Individual Call Drill-Down (Coval Split Pane) ---
+// --- Individual Call Drill-Down ---
 async function openItemDetail(runId, itemId) {
   const item = await api(`/api/runs/${runId}/items/${itemId}`);
   STATE.currentItem = item;
-  document.getElementById('id-heading').textContent = `${item.subscriber_name} (${item.subscriber_phone}) — ${item.input_summary}`;
-  document.getElementById('id-submeta').textContent = `Taxonomy: ${item.taxonomy_path} • Elo ${Math.round(item.elo_rating)} (${item.complexity}) • Audio: ${item.audio_condition} (${item.snr_db} dB SNR, WER ${item.avg_wer})`;
+  document.getElementById('id-heading').textContent = `${item.title || item.call_id} — ${item.input_summary}`;
+  document.getElementById('id-submeta').textContent = `Taxonomy: ${item.taxonomy_path} • Elo ${Math.round(item.elo_rating)} (${item.complexity}) • Mode: ${item.mode}${item.agent_wpm ? ' • ' + item.agent_wpm + ' WPM' : ''}`;
   document.getElementById('id-badge').innerHTML = verdictBadge(item.verdict);
   document.getElementById('id-score').textContent = `${item.score}/100`;
-  switchView('item-detail');
-  switchItemTab('progress');
+  switchView('item-detail'); switchItemTab('progress');
 }
-
 function switchItemTab(tab) {
   STATE.currentItemTab = tab;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.getAttribute('data-tab') === tab));
   renderItemPanes();
 }
-
 function buildAreaChartSVG(turns, key, color, label) {
-  const W = 440, H = 96, padL = 26, padR = 12, padT = 10, padB = 20;
+  const W = 440, H = 92, padL = 26, padR = 12, padT = 10, padB = 20;
   const pts = turns.length ? turns : [{ turn: 0, [key]: 0 }];
   const maxIdx = Math.max(1, pts.length - 1);
-  const coords = pts.map((p, i) => {
-    const x = padL + (i / maxIdx) * (W - padL - padR);
-    const y = padT + (1 - Math.max(0, Math.min(1, p[key] || 0))) * (H - padT - padB);
-    return { x, y, val: p[key] || 0, turn: p.turn };
-  });
+  const coords = pts.map((p, i) => ({
+    x: padL + (i / maxIdx) * (W - padL - padR),
+    y: padT + (1 - Math.max(0, Math.min(1, p[key] || 0))) * (H - padT - padB),
+    val: p[key] || 0, turn: p.turn,
+  }));
   const lineD = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
-  const areaD = `${lineD} L ${coords[coords.length-1].x.toFixed(1)} ${(H - padB)} L ${coords[0].x.toFixed(1)} ${(H - padB)} Z`;
-  const dots = coords.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="${color}"><title>Turn ${c.turn}: ${c.val}</title></circle>`).join('');
-  const xLabels = coords.map(c => `<text x="${c.x.toFixed(1)}" y="${H - 4}" text-anchor="middle" fill="#64748b" font-size="10">T${c.turn}</text>`).join('');
-  const lastVal = (coords[coords.length - 1]?.val || 0).toFixed(2);
-  return `
-    <div class="chart-card">
-      <div class="chart-card-head"><span>${label}</span><span style="color:${color}">${lastVal}</span></div>
-      <svg width="100%" viewBox="0 0 ${W} ${H}">
-        <line x1="${padL}" y1="${padT}" x2="${W-padR}" y2="${padT}" stroke="#1f242c" />
-        <line x1="${padL}" y1="${(H-padB+padT)/2}" x2="${W-padR}" y2="${(H-padB+padT)/2}" stroke="#1f242c" />
-        <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#2b313d" />
-        <text x="4" y="${padT+4}" fill="#64748b" font-size="9">1.0</text>
-        <text x="4" y="${H-padB+3}" fill="#64748b" font-size="9">0.0</text>
-        <path d="${areaD}" fill="${color}" fill-opacity="0.2" />
-        <path d="${lineD}" fill="none" stroke="${color}" stroke-width="2" />
-        ${dots}
-        ${xLabels}
-      </svg>
-    </div>
-  `;
+  const areaD = `${lineD} L ${coords[coords.length-1].x.toFixed(1)} ${H-padB} L ${coords[0].x.toFixed(1)} ${H-padB} Z`;
+  const dots = coords.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="${color}"/>`).join('');
+  const xLabels = coords.map(c => `<text x="${c.x.toFixed(1)}" y="${H-4}" text-anchor="middle" fill="#64748b" font-size="10">T${c.turn}</text>`).join('');
+  return `<div class="chart-card"><div class="chart-card-head"><span>${label}</span><span style="color:${color}">${(coords[coords.length-1]?.val || 0).toFixed(2)}</span></div><svg width="100%" viewBox="0 0 ${W} ${H}"><line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#2b313d"/><path d="${areaD}" fill="${color}" fill-opacity="0.2"/><path d="${lineD}" fill="none" stroke="${color}" stroke-width="2"/>${dots}${xLabels}</svg></div>`;
 }
-
 function renderWorkflowSVG(wf) {
-  const nodes = wf?.nodes || [];
-  const edges = wf?.edges || [];
-  const colX = [20, 215, 410];
-  const rowY = [16, 106, 198, 294, 392, 488];
-  const nW = 175, nH = 64;
+  const nodes = wf?.nodes || []; const edges = wf?.edges || [];
+  const nW = 290, nH = 58, gapY = 82;
+  const H = Math.max(200, nodes.length * gapY + 30);
   const pos = {};
-  nodes.forEach(n => {
-    pos[n.id] = { x: colX[n.col] ?? 215, y: rowY[n.row] ?? 16 };
-  });
-
+  nodes.forEach((n, idx) => { pos[n.id] = { x: 80, y: 16 + idx * gapY }; });
   const edgeSvg = edges.map(e => {
-    const a = pos[e.from], b = pos[e.to];
-    if (!a || !b) return '';
-    const x1 = a.x + nW / 2, y1 = a.y + nH;
-    const x2 = b.x + nW / 2, y2 = b.y;
-    const midY = (y1 + y2) / 2;
-    const stroke = e.active ? '#84cc16' : '#334155';
-    const width = e.active ? 2.4 : 1.3;
-    const dash = e.active ? '' : 'stroke-dasharray="4 4"';
-    return `<path d="M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}" fill="none" stroke="${stroke}" stroke-width="${width}" ${dash} />`;
+    const a = pos[e.from], b = pos[e.to]; if (!a || !b) return '';
+    return `<line x1="${a.x + nW/2}" y1="${a.y + nH}" x2="${b.x + nW/2}" y2="${b.y}" stroke="#84cc16" stroke-width="2"/>`;
   }).join('');
-
   const nodeSvg = nodes.map(n => {
     const p = pos[n.id];
-    let fill = '#16191f', stroke = '#2c323d', titleCol = '#94a3b8', txtCol = '#cbd5e1';
-    if (n.status === 'passed') {
-      fill = '#5f9423'; stroke = '#a3e635'; titleCol = '#ecfccb'; txtCol = '#ffffff';
-    } else if (n.status === 'failed') {
-      fill = '#7f1d1d'; stroke = '#ef4444'; titleCol = '#fecaca'; txtCol = '#ffffff';
-    } else if (n.status === 'unexpected') {
-      fill = '#78350f'; stroke = '#f59e0b'; titleCol = '#fde68a'; txtCol = '#ffffff';
-    }
-    const detail = (n.detail || '').slice(0, 32);
-    return `
-      <g>
-        <rect x="${p.x}" y="${p.y}" width="${nW}" height="${nH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="1.5" />
-        <text x="${p.x + 10}" y="${p.y + 18}" fill="${titleCol}" font-size="10" font-weight="700">${esc(n.tag)}</text>
-        <text x="${p.x + 10}" y="${p.y + 36}" fill="${txtCol}" font-size="11.5" font-weight="700">${esc(n.label.slice(0, 24))}</text>
-        <text x="${p.x + 10}" y="${p.y + 52}" fill="${titleCol}" font-size="9.5" opacity="0.9">${esc(detail)}</text>
-      </g>
-    `;
+    const fill = n.status === 'passed' ? '#5f9423' : (n.status === 'failed' ? '#7f1d1d' : '#16191f');
+    const stroke = n.status === 'passed' ? '#a3e635' : (n.status === 'failed' ? '#ef4444' : '#2c323d');
+    return `<g><rect x="${p.x}" y="${p.y}" width="${nW}" height="${nH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+      <text x="${p.x+12}" y="${p.y+18}" fill="#ecfccb" font-size="10" font-weight="700">${esc(n.tag)}</text>
+      <text x="${p.x+12}" y="${p.y+35}" fill="#fff" font-size="12" font-weight="700">${esc((n.label||'').slice(0,38))}</text>
+      <text x="${p.x+12}" y="${p.y+50}" fill="#e2e8f0" font-size="10" opacity="0.85">${esc((n.detail||'').slice(0,44))}</text></g>`;
   }).join('');
-
-  return `<div class="workflow-canvas">
-    <svg width="605" height="572" viewBox="0 0 605 572">${edgeSvg}${nodeSvg}</svg>
-  </div>`;
+  return `<div class="workflow-canvas"><svg width="450" height="${H}" viewBox="0 0 450 ${H}">${edgeSvg}${nodeSvg}</svg></div>`;
 }
-
 function renderTranscriptPane(item) {
   const wavName = (item.wav_path || '').split('/').pop();
-  const audioHtml = wavName ? `
-    <div style="background:#101216;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:14px;">
-      <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">Recorded Phone Call Audio (${item.duration_sec}s)</div>
-      <audio controls src="/api/audio/${encodeURIComponent(wavName)}"></audio>
-    </div>` : '';
-
-  const bubbles = [];
-  const lines = item.transcript_lines || [];
+  const audioHtml = wavName ? `<div style="background:#101216;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:14px;"><div style="font-size:11.5px;color:var(--text-muted);">Recorded Call Audio (${item.duration_sec}s)</div><audio controls src="/api/audio/${encodeURIComponent(wavName)}"></audio></div>` : '';
+  const bubbles = []; const lines = item.transcript_lines || [];
   for (let i = 0; i < lines.length; i++) {
-    const ln = lines[i];
-    if (ln.includes('HEARD (WER=')) continue;
-    const isCaller = ln.includes('] CALLER');
-    const [meta, ...rest] = ln.split(':');
-    const body = rest.join(':').trim();
-    const nextLn = lines[i + 1] || '';
+    const ln = lines[i]; if (ln.includes('HEARD (WER=')) continue;
+    const isCaller = ln.includes('] CALLER'); const [meta, ...rest] = ln.split(':');
+    const nextLn = lines[i+1] || '';
     const heard = nextLn.includes('HEARD (WER=') ? `<div class="heard-note">${esc(nextLn.trim())}</div>` : '';
-    bubbles.push(`
-      <div class="bubble-wrap ${isCaller ? 'user' : 'agent'}">
-        <div class="bubble-meta">${esc(meta)}</div>
-        <div class="bubble">${esc(body)}${heard}</div>
-      </div>
-    `);
+    bubbles.push(`<div class="bubble-wrap ${isCaller ? 'user' : 'agent'}"><div class="bubble-meta">${esc(meta)}</div><div class="bubble">${esc(rest.join(':').trim())}${heard}</div></div>`);
   }
   return audioHtml + `<div class="chat-list">${bubbles.join('')}</div>`;
 }
-
 function renderItemPanes() {
-  const item = STATE.currentItem;
-  if (!item) return;
+  const item = STATE.currentItem; if (!item) return;
   const left = document.getElementById('item-left-pane');
   const right = document.getElementById('item-right-pane');
-
   if (STATE.currentItemTab === 'progress') {
     const t = item.sentiment_turns || [];
-    left.innerHTML =
-      `<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">metric_type_sentimentanalysis</div>` +
-      buildAreaChartSVG(t, 'rude', '#ef4444', 'Rude') +
-      buildAreaChartSVG(t, 'polite', '#f97316', 'Polite') +
-      buildAreaChartSVG(t, 'encouraging', '#eab308', 'Encouraging') +
-      buildAreaChartSVG(t, 'professional', '#3b82f6', 'Professional');
+    left.innerHTML = buildAreaChartSVG(t, 'rude', '#ef4444', 'Rude') + buildAreaChartSVG(t, 'polite', '#f97316', 'Polite') + buildAreaChartSVG(t, 'encouraging', '#eab308', 'Encouraging') + buildAreaChartSVG(t, 'professional', '#3b82f6', 'Professional');
     right.innerHTML = renderTranscriptPane(item);
-  }
-  else if (STATE.currentItemTab === 'tools') {
-    const ts = item.tool_scores || { relevance: 0, correctness: 0, effectiveness: 0, comprehension: 0, explanation: '' };
-    const mkBar = (label, val) => {
-      const pct = (val / 5) * 100;
-      const col = val >= 4 ? '#84cc16' : (val >= 3 ? '#f59e0b' : '#ef4444');
-      return `
-        <div class="score-row">
-          <div class="score-row-top"><span>${label}</span><span>${val}/5</span></div>
-          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col};"></div></div>
-        </div>
-      `;
-    };
-    left.innerHTML = `
-      ${mkBar('Tool Relevance', ts.relevance)}
-      ${mkBar('Tool Correctness', ts.correctness)}
-      ${mkBar('Tool Effectiveness', ts.effectiveness)}
-      ${mkBar('Tool Comprehension', ts.comprehension)}
-      <div class="panel" style="background:#101216;margin-top:20px;">
-        <h4 style="margin:0 0 8px;font-size:13.5px;">Tool Call Explanation</h4>
-        <p style="margin:0;color:var(--text-dim);font-size:13px;line-height:1.6;">${esc(ts.explanation)}</p>
-      </div>
-    `;
-    right.innerHTML = (item.tool_trace || []).map((tc, i) => `
-      <div class="tool-json-card">
-        <div class="tool-hdr"><span>#${i+1} ${esc(tc.tool)} (Turn ${tc.turn})</span><span>SQLite / RAG</span></div>
-        ${esc(JSON.stringify({ args: tc.args, result: tc.result }, null, 2))}
-      </div>
-    `).join('') || `<p style="color:var(--text-muted)">No tool calls made.</p>`;
-  }
-  else if (STATE.currentItemTab === 'workflow') {
-    const wf = item.workflow_graph;
-    left.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <span style="font-size:12.5px;color:var(--text-dim);">Green = Executed &amp; Valid &bull; Red = Missed/Failed &bull; Amber = Wrong Branch</span>
-      </div>
-      ${renderWorkflowSVG(wf)}
-    `;
+  } else if (STATE.currentItemTab === 'tools') {
+    const ts = item.tool_scores || {};
+    const mkBar = (l, v) => `<div class="score-row"><div class="score-row-top"><span>${l}</span><span>${v}/5</span></div><div class="bar-track"><div class="bar-fill" style="width:${(v/5)*100}%;background:${v>=4?'#84cc16':v>=3?'#f59e0b':'#ef4444'};"></div></div></div>`;
+    left.innerHTML = ts.has_tools ? (mkBar('Tool Relevance', ts.relevance) + mkBar('Tool Correctness', ts.correctness) + mkBar('Tool Effectiveness', ts.effectiveness) + mkBar('Tool Comprehension', ts.comprehension) + `<div class="panel" style="background:#101216;"><h4>Explanation</h4><p style="color:var(--text-dim);margin:0;">${esc(ts.explanation)}</p></div>`) : `<div class="panel" style="background:#101216;"><p style="color:var(--text-dim);margin:0;">${esc(ts.explanation || 'No tool calls invoked.')}</p></div>`;
+    right.innerHTML = (item.tool_trace || []).length ? `<pre style="font-size:11.5px;color:var(--text-dim);white-space:pre-wrap;">${esc(JSON.stringify(item.tool_trace, null, 2))}</pre>` : renderTranscriptPane(item);
+  } else if (STATE.currentItemTab === 'workflow') {
+    left.innerHTML = renderWorkflowSVG(item.workflow_graph);
     right.innerHTML = renderTranscriptPane(item);
-  }
-  else {
-    const checks = Object.entries(item.deterministic_checks || {}).map(([k, v]) =>
-      `<span class="check-pill ${v ? 'check-ok' : 'check-bad'}">${v ? '&#10003;' : '&#10007;'} ${esc(k)}</span>`
-    ).join('');
-    const customs = (item.custom_metric_results || []).map(cm => `
-      <tr>
-        <td><strong>${esc(cm.name)}</strong></td>
-        <td><span class="tag">${esc(cm.manager_type)}</span></td>
-        <td>${cm.passed ? '<span class="badge badge-pass">PASS</span>' : '<span class="badge badge-fail">FAIL</span>'}</td>
-        <td style="color:var(--text-dim)">${esc(cm.reason)}</td>
-      </tr>
-    `).join('') || `<tr><td colspan="4" style="color:var(--text-muted)">No custom metrics attached to this run.</td></tr>`;
-
+  } else {
+    const checks = Object.entries(item.criteria_checks || {}).map(([k, v]) => `<span class="check-pill ${v ? 'check-ok' : 'check-bad'}">${v ? '&#10003;' : '&#10007;'} ${esc(k)}</span>`).join('');
+    const customs = (item.custom_metric_results || []).map(cm => `<tr><td><strong>${esc(cm.name)}</strong></td><td>${cm.passed ? '<span class="badge badge-pass">PASS</span>' : '<span class="badge badge-fail">FAIL</span>'}</td><td style="color:var(--text-dim)">${esc(cm.reason)}</td></tr>`).join('') || `<tr><td colspan="3" style="color:var(--text-muted)">No custom metrics attached.</td></tr>`;
     left.innerHTML = `
-      <h4 style="margin:0 0 8px;">Deterministic SQLite &amp; Policy Checks</h4>
+      <h4 style="margin:0 0 8px;">Success Criteria (Double-Critic Pass A &amp; Pass B)</h4>
       <div style="margin-bottom:14px;">${checks}</div>
       <div class="panel" style="background:#101216;">
-        <div><strong>SQLite Ground-Truth:</strong> <code>${esc(item.db_verified_action)}</code></div>
-        <div style="margin-top:8px;"><strong>Critic Flaws:</strong>
-          <ul style="margin:4px 0 0 18px;color:var(--text-dim);">${(item.flaws_found || []).map(f => `<li>${esc(f)}</li>`).join('') || '<li style="color:#bef264">None</li>'}</ul>
-        </div>
+        <div><strong>Flaws Found (Anti-Sycophancy Pass B):</strong><ul style="margin:4px 0 0 18px;color:var(--text-dim);">${(item.flaws_found||[]).map(f => `<li>${esc(f)}</li>`).join('') || '<li style="color:#bef264">None</li>'}</ul></div>
         <div style="margin-top:8px;"><strong>Recommended Fix:</strong> <span style="color:var(--text-dim)">${esc(item.recommended_fix)}</span></div>
       </div>
-      <h4 style="margin:14px 0 8px;">Custom Metrics</h4>
-      <div class="table-wrap"><table><thead><tr><th>Metric</th><th>Type</th><th>Result</th><th>Detail</th></tr></thead><tbody>${customs}</tbody></table></div>
+      <h4 style="margin:14px 0 8px;">Custom Binary Metrics</h4>
+      <div class="table-wrap"><table><thead><tr><th>Metric</th><th>Result</th><th>Explanation</th></tr></thead><tbody>${customs}</tbody></table></div>
     `;
     right.innerHTML = renderTranscriptPane(item);
   }
 }
 
-// --- Monitoring & Live Mic Call (Pure PCM WAV Recorder — Zero Server Deep-Copy Bugs!) ---
-async function refreshDatabaseZ() {
-  try {
-    const db = await api('/api/database-z');
-    document.getElementById('live-db-box').textContent = JSON.stringify(db, null, 2);
-  } catch (e) {
-    document.getElementById('live-db-box').textContent = 'Error loading Database Z: ' + e;
-  }
-}
-
+// --- Live Mic Call (Any Simulator) ---
 function renderLiveTranscript(lines) {
   const box = document.getElementById('live-transcript');
-  box.innerHTML = (lines || []).map(l => `
-    <div class="bubble-wrap ${l.role === 'user' ? 'user' : 'agent'}">
-      <div class="bubble-meta">${esc(l.meta)}</div>
-      <div class="bubble">${esc(l.text)}</div>
-    </div>
-  `).join('');
+  box.innerHTML = (lines || []).map(l => `<div class="bubble-wrap ${l.role === 'user' ? 'user' : 'agent'}"><div class="bubble-meta">${esc(l.meta)}</div><div class="bubble">${esc(l.text)}</div></div>`).join('');
   box.scrollTop = box.scrollHeight;
 }
-
 async function startLiveCall() {
-  const preset = document.getElementById('live-preset').value;
-  document.getElementById('live-mic-status').textContent = 'Ringing NaijaTel Support...';
-  const res = await api('/api/live/start', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ preset_name: preset }),
-  });
+  const simId = document.getElementById('live-simulator').value;
+  if (!simId) { alert('Create a Simulator first.'); openModal('modal-simulator'); return; }
+  document.getElementById('live-mic-status').textContent = 'Connecting...';
+  const res = await api('/api/live/start', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ simulator_id: simId }) });
   STATE.liveSessionId = res.session_id;
   document.getElementById('live-call-id').textContent = res.call_id;
-  document.getElementById('live-persona-hint').innerHTML = res.hint_html;
   renderLiveTranscript(res.transcript);
-  document.getElementById('live-screen-box').textContent = res.screen_status;
-  document.getElementById('live-trace-box').textContent = JSON.stringify(res.tool_trace, null, 2);
-  if (res.audio_data_uri) {
-    const a = document.getElementById('live-agent-audio');
-    a.src = res.audio_data_uri;
-    a.play().catch(() => {});
-  }
-  document.getElementById('live-mic-status').textContent = 'Connected! Click Record Voice or type below.';
-  refreshDatabaseZ();
+  if (res.audio_data_uri) { const a = document.getElementById('live-agent-audio'); a.src = res.audio_data_uri; a.play().catch(() => {}); }
+  document.getElementById('live-mic-status').textContent = 'Connected! Record voice or type below.';
 }
-
 async function sendLiveText() {
-  const inp = document.getElementById('live-text-input');
-  const txt = inp.value.trim();
-  if (!txt) return;
+  const inp = document.getElementById('live-text-input'); const txt = inp.value.trim(); if (!txt) return;
   if (!STATE.liveSessionId) await startLiveCall();
-  inp.value = '';
-  document.getElementById('live-mic-status').textContent = 'Agent thinking...';
-  const fd = new FormData();
-  fd.append('session_id', STATE.liveSessionId);
-  fd.append('text', txt);
+  inp.value = ''; document.getElementById('live-mic-status').textContent = 'Agent thinking...';
+  const fd = new FormData(); fd.append('session_id', STATE.liveSessionId); fd.append('text', txt);
   await submitLiveForm(fd);
 }
-
 async function submitLiveForm(formData) {
   try {
     const res = await api('/api/live/turn', { method: 'POST', body: formData });
     renderLiveTranscript(res.transcript);
-    document.getElementById('live-screen-box').textContent = res.screen_status;
-    document.getElementById('live-trace-box').textContent = JSON.stringify(res.tool_trace, null, 2);
-    if (res.audio_data_uri) {
-      const a = document.getElementById('live-agent-audio');
-      a.src = res.audio_data_uri;
-      a.play().catch(() => {});
-    }
+    if (res.audio_data_uri) { const a = document.getElementById('live-agent-audio'); a.src = res.audio_data_uri; a.play().catch(() => {}); }
     document.getElementById('live-mic-status').textContent = res.ended ? 'Call ended — click Start / Reset Call.' : 'Ready for your next turn.';
-    refreshDatabaseZ();
-  } catch (e) {
-    document.getElementById('live-mic-status').textContent = 'Error: ' + e.message;
-  }
+  } catch (e) { document.getElementById('live-mic-status').textContent = 'Error: ' + e.message; }
 }
-
 function encodeWAV(samples, sampleRate) {
-  const buffer = new ArrayBuffer(44 + samples.length * 2);
-  const view = new DataView(buffer);
-  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
-  writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + samples.length * 2, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  writeStr(36, 'data');
-  view.setUint32(40, samples.length * 2, true);
-  let offset = 44;
-  for (let i = 0; i < samples.length; i++, offset += 2) {
-    const s = Math.max(-1, Math.min(1, samples[i]));
-    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+  const buffer = new ArrayBuffer(44 + samples.length * 2); const view = new DataView(buffer);
+  const w = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  w(0,'RIFF'); view.setUint32(4, 36 + samples.length*2, true); w(8,'WAVE'); w(12,'fmt ');
+  view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,1,true);
+  view.setUint32(24,sampleRate,true); view.setUint32(28,sampleRate*2,true);
+  view.setUint16(32,2,true); view.setUint16(34,16,true); w(36,'data'); view.setUint32(40,samples.length*2,true);
+  let off = 44;
+  for (let i = 0; i < samples.length; i++, off += 2) {
+    const s = Math.max(-1, Math.min(1, samples[i])); view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
   }
   return new Blob([view], { type: 'audio/wav' });
 }
-
 async function toggleMicRecording() {
-  const btn = document.getElementById('live-mic-btn');
-  const status = document.getElementById('live-mic-status');
+  const btn = document.getElementById('live-mic-btn'); const st = document.getElementById('live-mic-status');
   if (!STATE.isRecording) {
     if (!STATE.liveSessionId) await startLiveCall();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const src = ctx.createMediaStreamSource(stream);
-      const proc = ctx.createScriptProcessor(4096, 1, 1);
-      STATE.pcmChunks = [];
-      proc.onaudioprocess = e => {
-        STATE.pcmChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-      };
-      src.connect(proc);
-      proc.connect(ctx.destination);
-      STATE.audioCtx = ctx;
-      STATE.mediaStream = stream;
-      STATE.processor = proc;
-      STATE.isRecording = true;
-      btn.classList.add('recording');
-      btn.innerHTML = '&#9632; Stop &amp; Send';
-      status.textContent = 'Listening... speak clearly, then click Stop & Send.';
-    } catch (e) {
-      status.textContent = 'Mic blocked by browser — allow microphone permission or use text box.';
-    }
+      const src = ctx.createMediaStreamSource(stream); const proc = ctx.createScriptProcessor(4096, 1, 1);
+      STATE.pcmChunks = []; proc.onaudioprocess = e => STATE.pcmChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      src.connect(proc); proc.connect(ctx.destination);
+      STATE.audioCtx = ctx; STATE.mediaStream = stream; STATE.processor = proc; STATE.isRecording = true;
+      btn.classList.add('recording'); btn.innerHTML = '&#9632; Stop &amp; Send'; st.textContent = 'Listening... click Stop & Send when done.';
+    } catch { st.textContent = 'Mic blocked — allow mic permission or type below.'; }
   } else {
-    STATE.isRecording = false;
-    btn.classList.remove('recording');
-    btn.innerHTML = '&#127908; Record Voice';
-    status.textContent = 'Transcribing via Whisper & calling NaijaTel Agent...';
-
-    const sr = STATE.audioCtx.sampleRate;
-    STATE.processor.disconnect();
-    STATE.mediaStream.getTracks().forEach(t => t.stop());
-    await STATE.audioCtx.close();
-
-    const totalLen = STATE.pcmChunks.reduce((a, b) => a + b.length, 0);
-    const merged = new Float32Array(totalLen);
-    let off = 0;
-    for (const c of STATE.pcmChunks) { merged.set(c, off); off += c.length; }
-
-    const wavBlob = encodeWAV(merged, sr);
-    const fd = new FormData();
-    fd.append('session_id', STATE.liveSessionId);
-    fd.append('audio', wavBlob, 'mic_turn.wav');
+    STATE.isRecording = false; btn.classList.remove('recording'); btn.innerHTML = '&#127908; Record Voice';
+    st.textContent = 'Transcribing via Whisper & waiting for agent...';
+    const sr = STATE.audioCtx.sampleRate; STATE.processor.disconnect(); STATE.mediaStream.getTracks().forEach(t => t.stop()); await STATE.audioCtx.close();
+    const len = STATE.pcmChunks.reduce((a, b) => a + b.length, 0); const merged = new Float32Array(len);
+    let off = 0; for (const c of STATE.pcmChunks) { merged.set(c, off); off += c.length; }
+    const fd = new FormData(); fd.append('session_id', STATE.liveSessionId); fd.append('audio', encodeWAV(merged, sr), 'mic.wav');
     await submitLiveForm(fd);
   }
 }
 
+switchView('home');
 loadAll();
 </script>
 </body>
