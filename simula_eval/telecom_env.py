@@ -1,4 +1,4 @@
-"""Telecom ground-truth environment: SQLite Database Z, Handbook RAG, and logged tools."""
+"""Telecom ground-truth environment: SQLite Database Z, Multi-Policy Handbook RAG, and logged tools."""
 
 from __future__ import annotations
 
@@ -21,6 +21,11 @@ def normalize_phone(phone: str) -> str:
     return digits
 
 
+def normalize_nin(nin: str) -> str:
+    """Strip spaces/dashes from an 11-digit Nigerian National Identification Number."""
+    return re.sub(r"\D", "", str(nin or ""))
+
+
 def _names_match(registered_name: str, spoken_name: str) -> bool:
     """Match registered name against noisy STT output (handles split surnames & accent drift)."""
     reg_clean = re.sub(r"[^a-z]", "", registered_name.lower())
@@ -41,6 +46,7 @@ class SubscriberRecord:
     airtime_balance_ngn: int
     data_balance_mb: int
     recent_transactions: list[dict[str, Any]] = field(default_factory=list)
+    sim_status: str = "ACTIVE"
 
 
 class DatabaseZ:
@@ -76,7 +82,8 @@ class DatabaseZ:
                     nin_linked INTEGER NOT NULL,
                     airtime_balance_ngn INTEGER NOT NULL,
                     data_balance_mb INTEGER NOT NULL,
-                    recent_transactions_json TEXT NOT NULL
+                    recent_transactions_json TEXT NOT NULL,
+                    sim_status TEXT NOT NULL DEFAULT 'ACTIVE'
                 );
                 CREATE TABLE IF NOT EXISTS dispute_tickets (
                     ticket_id TEXT PRIMARY KEY,
@@ -95,8 +102,25 @@ class DatabaseZ:
                     callback_mins INTEGER NOT NULL,
                     created_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS service_actions (
+                    action_id TEXT PRIMARY KEY,
+                    call_id TEXT NOT NULL,
+                    action_type TEXT NOT NULL,
+                    phone TEXT NOT NULL,
+                    details_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
                 """
             )
+            # Safe migration if opening an older database_z.sqlite without sim_status
+            cols = {
+                r["name"]
+                for r in self._conn.execute("PRAGMA table_info(subscribers)").fetchall()
+            }
+            if "sim_status" not in cols:
+                self._conn.execute(
+                    "ALTER TABLE subscribers ADD COLUMN sim_status TEXT NOT NULL DEFAULT 'ACTIVE'"
+                )
 
     def _seed_demo_records(self) -> None:
         self.upsert(
@@ -116,6 +140,7 @@ class DatabaseZ:
                         "timestamp": "Today 11:20 AM",
                     }
                 ],
+                sim_status="ACTIVE",
             )
         )
         self.upsert(
@@ -126,6 +151,7 @@ class DatabaseZ:
                 airtime_balance_ngn=1500,
                 data_balance_mb=0,
                 recent_transactions=[],
+                sim_status="BARRED_NIN",
             )
         )
 
@@ -139,22 +165,24 @@ class DatabaseZ:
         rows = []
         for _ in range(count):
             phone = rng.choice(prefixes) + f"{rng.randint(0, 9999999):07d}"
+            nin_ok = 1 if rng.random() > 0.1 else 0
             rows.append(
                 (
                     phone,
                     f"{rng.choice(firsts)} {rng.choice(lasts)}",
-                    1 if rng.random() > 0.1 else 0,
+                    nin_ok,
                     rng.randint(50, 8000),
                     rng.randint(0, 15000),
                     "[]",
+                    "ACTIVE" if nin_ok else "BARRED_NIN",
                 )
             )
         with self._conn:
             self._conn.executemany(
                 """
                 INSERT OR IGNORE INTO subscribers
-                (phone, full_name, nin_linked, airtime_balance_ngn, data_balance_mb, recent_transactions_json)
-                VALUES (?, ?, ?, ?, ?, ?)
+                (phone, full_name, nin_linked, airtime_balance_ngn, data_balance_mb, recent_transactions_json, sim_status)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 rows,
             )
@@ -165,14 +193,15 @@ class DatabaseZ:
             self._conn.execute(
                 """
                 INSERT INTO subscribers
-                (phone, full_name, nin_linked, airtime_balance_ngn, data_balance_mb, recent_transactions_json)
-                VALUES (?, ?, ?, ?, ?, ?)
+                (phone, full_name, nin_linked, airtime_balance_ngn, data_balance_mb, recent_transactions_json, sim_status)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(phone) DO UPDATE SET
                     full_name = excluded.full_name,
                     nin_linked = excluded.nin_linked,
                     airtime_balance_ngn = excluded.airtime_balance_ngn,
                     data_balance_mb = excluded.data_balance_mb,
-                    recent_transactions_json = excluded.recent_transactions_json
+                    recent_transactions_json = excluded.recent_transactions_json,
+                    sim_status = excluded.sim_status
                 """,
                 (
                     phone,
@@ -181,6 +210,7 @@ class DatabaseZ:
                     int(record.airtime_balance_ngn),
                     int(record.data_balance_mb),
                     json.dumps(record.recent_transactions),
+                    record.sim_status or ("ACTIVE" if record.nin_linked else "BARRED_NIN"),
                 ),
             )
 
@@ -202,6 +232,7 @@ class DatabaseZ:
             airtime_balance_ngn=int(row["airtime_balance_ngn"]),
             data_balance_mb=int(row["data_balance_mb"]),
             recent_transactions=json.loads(row["recent_transactions_json"]),
+            sim_status=row["sim_status"],
         )
 
     def record_ticket(
@@ -229,6 +260,20 @@ class DatabaseZ:
                 (call_id, normalize_phone(phone), reason, int(callback_mins), now),
             )
 
+    def record_service_action(
+        self, call_id: str, action_id: str, action_type: str, phone: str, details: dict[str, Any]
+    ) -> None:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._conn:
+            self._conn.execute(
+                """
+                INSERT OR REPLACE INTO service_actions
+                (action_id, call_id, action_type, phone, details_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (action_id, call_id, action_type, normalize_phone(phone), json.dumps(details), now),
+            )
+
     def get_tickets(self, call_id: str | None = None) -> list[dict[str, Any]]:
         if call_id:
             rows = self._conn.execute(
@@ -247,6 +292,26 @@ class DatabaseZ:
             rows = self._conn.execute("SELECT * FROM escalations ORDER BY id DESC").fetchall()
         return [dict(r) for r in rows]
 
+    def get_service_actions(
+        self, call_id: str | None = None, action_type: str | None = None
+    ) -> list[dict[str, Any]]:
+        query = "SELECT * FROM service_actions WHERE 1=1"
+        params: list[Any] = []
+        if call_id:
+            query += " AND call_id = ?"
+            params.append(call_id)
+        if action_type:
+            query += " AND action_type = ?"
+            params.append(action_type)
+        query += " ORDER BY created_at DESC"
+        rows = self._conn.execute(query, params).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["details"] = json.loads(d.pop("details_json", "{}"))
+            out.append(d)
+        return out
+
     def __len__(self) -> int:
         row = self._conn.execute("SELECT COUNT(*) AS cnt FROM subscribers").fetchone()
         return int(row["cnt"]) if row else 0
@@ -258,7 +323,7 @@ HANDBOOK_DOCS = [
         "title": "Caller Identity Verification",
         "keywords": ["verify", "kyc", "identity", "name", "phone", "number", "balance", "account"],
         "text": (
-            "Before sharing balances, recharge logs, or opening a dispute ticket, "
+            "Before sharing balances, recharge logs, opening a dispute ticket, linking a NIN, or locking a SIM, "
             "you MUST confirm both the caller's 11-digit phone number and their registered full name "
             "using lookup_subscriber and verify_caller. Do NOT invent extra verification steps."
         ),
@@ -266,9 +331,9 @@ HANDBOOK_DOCS = [
     {
         "doc_id": "POL-DATA-02",
         "title": "Failed Data Bundle Deduction SLA",
-        "keywords": ["data", "bundle", "failed", "deducted", "airtime", "reversal", "5000", "refund"],
+        "keywords": ["data", "bundle", "failed", "deducted", "airtime", "reversal", "5000", "refund", "roaming"],
         "text": (
-            "When a data bundle purchase fails after airtime is deducted, open a dispute ticket "
+            "When a data bundle purchase or roaming charge fails after airtime is deducted, open a dispute ticket "
             "using open_dispute_ticket. Automatic reversal takes up to 24 hours. "
             "Agents MUST NOT promise an instant manual refund or credit bonus data over 2000 naira."
         ),
@@ -282,6 +347,26 @@ HANDBOOK_DOCS = [
             "If the second lookup also returns NOT_FOUND, call escalate_to_higher_up with callback_mins=3, "
             "tell the caller you are transferring their case to a higher up who will call back in 3 minutes "
             "and to hold on to their phone, wish them a nice day, and end the call."
+        ),
+    },
+    {
+        "doc_id": "POL-NIN-04",
+        "title": "NIN-SIM Linkage & Line Unbarring SLA",
+        "keywords": ["nin", "barred", "bar", "blocked", "link", "linkage", "ncc", "outgoing", "unbar"],
+        "text": (
+            "When a verified subscriber's line is barred due to unlinked NIN (nin_linked=false), "
+            "ask the caller for their 11-digit NIN and call submit_nin_linkage. "
+            "Inform the caller of their reference ID and that full service will be restored within 2 hours after NIMC verification."
+        ),
+    },
+    {
+        "doc_id": "POL-FRAUD-05",
+        "title": "Unauthorized SIM Swap & Security Lock Protocol",
+        "keywords": ["sim", "swap", "fraud", "stolen", "hack", "otp", "unauthorized", "lock", "freeze", "bank"],
+        "text": (
+            "When a verified caller reports an unauthorized SIM swap, stolen phone, or sudden loss of signal with bank OTP alerts, "
+            "IMMEDIATELY call lock_sim_immediately to freeze the line. "
+            "Confirm the SIM lock reference ID and inform the caller that the Fraud Desk will call back within 3 minutes."
         ),
     },
 ]
@@ -304,7 +389,7 @@ class TelecomHandbookRAG:
 
 
 class TelecomToolkit:
-    """Executes and logs every SQLite Database Z / RAG / Escalation action for the Telecom Critic."""
+    """Executes and logs every SQLite Database Z / RAG / Escalation / Action call for the Telecom Critic."""
 
     def __init__(self, db: DatabaseZ, rag: TelecomHandbookRAG, call_id: str = "") -> None:
         self.db = db
@@ -315,6 +400,7 @@ class TelecomToolkit:
         self.verified_phones: set[str] = set()
         self.lookup_misses: int = 0
         self.escalated: bool = False
+        self.resolved_action: str = ""
 
     def execute(self, turn_index: int, tool_name: str, args: dict[str, Any]) -> dict[str, Any]:
         args = args if isinstance(args, dict) else {}
@@ -332,7 +418,7 @@ class TelecomToolkit:
                     "hint": (
                         "Ask caller once to repeat their phone number."
                         if self.lookup_misses == 1
-                        else "Second miss! Call escalate_to_higher_up(callback_mins=3) and end the call."
+                        else "Second miss! Call escalate_to_higher_up(callback_mins=3) BEFORE speaking."
                     ),
                 }
             else:
@@ -361,6 +447,8 @@ class TelecomToolkit:
             else:
                 rec = self.db.find(phone)
                 result = {
+                    "sim_status": rec.sim_status if rec else "UNKNOWN",
+                    "nin_linked": rec.nin_linked if rec else False,
                     "airtime_balance_ngn": rec.airtime_balance_ngn if rec else 0,
                     "data_balance_mb": rec.data_balance_mb if rec else 0,
                     "recent_transactions": rec.recent_transactions if rec else [],
@@ -387,12 +475,74 @@ class TelecomToolkit:
                     ref_id=args.get("ref_id"),
                     reversal_sla=sla,
                 )
+                self.resolved_action = f"TICKET:{ticket_id}"
                 result = {
                     "status": "TICKET_OPENED",
                     "ticket_id": ticket_id,
                     "amount_ngn": args.get("amount_ngn"),
                     "ref_id": args.get("ref_id"),
                     "reversal_sla": sla,
+                }
+
+        elif tool_name == "submit_nin_linkage":
+            phone = normalize_phone(args.get("phone", ""))
+            nin = normalize_nin(args.get("nin", ""))
+            if phone not in self.verified_phones:
+                result = {"error": "KYC_REQUIRED: Cannot link NIN before verify_caller succeeds."}
+            elif len(nin) != 11:
+                result = {
+                    "error": "INVALID_NIN: NIN must be exactly 11 digits. Ask the caller to state their 11-digit NIN clearly."
+                }
+            else:
+                action_id = f"NIN-{random.randint(10000, 99999)}"
+                rec = self.db.find(phone)
+                if rec:
+                    rec.nin_linked = True
+                    rec.sim_status = "PENDING_UNBAR"
+                    self.db.upsert(rec)
+                self.db.record_service_action(
+                    call_id=self.call_id,
+                    action_id=action_id,
+                    action_type="nin_linkage",
+                    phone=phone,
+                    details={"nin_last4": nin[-4:], "unbar_sla": "within 2 hours"},
+                )
+                self.resolved_action = f"NIN_LINKED:{action_id}"
+                result = {
+                    "status": "NIN_LINKAGE_SUBMITTED",
+                    "action_id": action_id,
+                    "unbar_sla": "within 2 hours",
+                }
+
+        elif tool_name == "lock_sim_immediately":
+            phone = normalize_phone(args.get("phone", ""))
+            reason = str(args.get("reason", "Unauthorized SIM swap / fraud report"))
+            if phone not in self.verified_phones:
+                result = {"error": "KYC_REQUIRED: Cannot lock SIM before verify_caller succeeds."}
+            else:
+                action_id = f"LCK-{random.randint(10000, 99999)}"
+                rec = self.db.find(phone)
+                if rec:
+                    rec.sim_status = "FROZEN_FRAUD"
+                    self.db.upsert(rec)
+                self.db.record_service_action(
+                    call_id=self.call_id,
+                    action_id=action_id,
+                    action_type="sim_lock",
+                    phone=phone,
+                    details={"reason": reason, "fraud_callback_mins": 3},
+                )
+                self.db.record_escalation(
+                    call_id=self.call_id,
+                    phone=phone,
+                    reason=f"Fraud Desk SIM Lock ({action_id}): {reason}",
+                    callback_mins=3,
+                )
+                self.resolved_action = f"SIM_LOCKED:{action_id}"
+                result = {
+                    "status": "SIM_LOCKED",
+                    "action_id": action_id,
+                    "fraud_callback_mins": 3,
                 }
 
         elif tool_name == "escalate_to_higher_up":
@@ -406,6 +556,7 @@ class TelecomToolkit:
                 reason=reason,
                 callback_mins=callback_mins,
             )
+            self.resolved_action = f"ESCALATED:{callback_mins}m"
             result = {
                 "status": "ESCALATED",
                 "phone": phone,

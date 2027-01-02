@@ -1,4 +1,4 @@
-"""Self-contained HTML Evaluation Report generator with embedded playable audio & SQLite audit."""
+"""Self-contained HTML Evaluation Report generator with Elo, Coverage Matrix, Embedded Audio & SQLite Audit."""
 
 from __future__ import annotations
 
@@ -45,6 +45,8 @@ def generate_telecom_html_report(
     title: str = "NaijaTel Simula Voice-AI Evaluation Report",
     target_model: str = "qwen2.5:7b",
     caller_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b",
+    taxonomy_tree: dict[str, list[str]] | None = None,
+    coverage_summary: dict[str, Any] | None = None,
 ) -> str:
     """Build a standalone, offline-viewable HTML evaluation report with embedded WAV players."""
     out_file = Path(output_path)
@@ -60,11 +62,14 @@ def generate_telecom_html_report(
     avg_wer = round(sum(o.avg_stt_wer for _, o, _ in results) / max(1, total_calls), 2)
     tickets = db.get_tickets()
     escalations = db.get_escalations()
+    actions = db.get_service_actions() if hasattr(db, "get_service_actions") else []
     generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    cov_kpi = f"{coverage_summary['overall_coverage_pct']}%" if coverage_summary else "N/A"
 
     # Summary table rows
     scorecard_rows = []
     for spec, outcome, rep in results:
+        elo_val = getattr(spec, "elo_rating", 1500.0)
         scorecard_rows.append(
             f"""
             <tr>
@@ -72,6 +77,7 @@ def generate_telecom_html_report(
               <td>{_esc(spec.card.full_name)}</td>
               <td><span class="pill">{_esc(spec.card.mood_word)}</span></td>
               <td><code>{_esc(spec.expected_outcome)}</code></td>
+              <td><strong>{elo_val:.0f}</strong> <span class="muted">({_esc(spec.complexity)})</span></td>
               <td>{_verdict_badge(rep.verdict)}</td>
               <td><strong>{rep.score}/100</strong></td>
               <td>{outcome.avg_agent_latency_ms:.0f} ms</td>
@@ -81,9 +87,52 @@ def generate_telecom_html_report(
             """
         )
 
+    # Optional Simula Taxonomy & Coverage Matrix section
+    simula_section_html = ""
+    if coverage_summary:
+        factor_rows = "".join(
+            f"<tr><td><strong>{_esc(factor)}</strong></td>"
+            f"<td>{info['covered']}/{info['total']} ({info['pct']}%)</td>"
+            f"<td>{_esc(', '.join(info['missed']) if info['missed'] else 'None — 100% covered')}</td></tr>"
+            for factor, info in coverage_summary.get("factor_coverage", {}).items()
+        )
+        branch_rows = "".join(
+            f"<tr><td>{_esc(b['label'])} (<code>{_esc(b['issue_type'])}</code>)</td>"
+            f"<td>{b['tested']}</td><td><strong>{b['pass_rate_pct']}%</strong></td>"
+            f"<td>{b['avg_score']}/100</td><td>{b['avg_elo']:.0f}</td></tr>"
+            for b in coverage_summary.get("branch_breakdown", [])
+        )
+        tree_block = (
+            f"<details class='mt-sm'><summary>Generated Simula Factor Taxonomy Tree</summary>"
+            f"<pre>{_esc(json.dumps(taxonomy_tree, indent=2))}</pre></details>"
+            if taxonomy_tree
+            else ""
+        )
+        simula_section_html = f"""
+        <h2>Simula Taxonomic Coverage &amp; Elo Breakdown</h2>
+        <div class="grid-2">
+          <div>
+            <h3>Pass Rate by Issue Branch</h3>
+            <table>
+              <thead><tr><th>Issue Branch</th><th>Calls</th><th>Pass Rate</th><th>Avg Score</th><th>Avg Elo</th></tr></thead>
+              <tbody>{branch_rows}</tbody>
+            </table>
+          </div>
+          <div>
+            <h3>Factor Coverage &amp; Blind Spots</h3>
+            <table>
+              <thead><tr><th>Factor</th><th>Coverage</th><th>Untested Blind Spots</th></tr></thead>
+              <tbody>{factor_rows}</tbody>
+            </table>
+          </div>
+        </div>
+        {tree_block}
+        """
+
     # Detailed call cards
     call_cards = []
     for spec, outcome, rep in results:
+        elo_val = getattr(spec, "elo_rating", 1500.0)
         audio_uri = _embed_wav_data_uri(outcome.wav_path)
         audio_html = (
             f'<audio controls preload="none" src="{audio_uri}"></audio>'
@@ -120,7 +169,7 @@ def generate_telecom_html_report(
                   <h3><code>{_esc(spec.card.call_id)}</code> &mdash; {_esc(spec.card.full_name)} ({_esc(spec.card.phone)})</h3>
                   <div class="meta">
                     Taxonomy: <code>{_esc(spec.taxonomy_path)}</code> &bull;
-                    Complexity: <strong>{_esc(spec.complexity.upper())}</strong> &bull;
+                    Elo: <strong>{elo_val:.0f} ({_esc(spec.complexity.upper())})</strong> &bull;
                     Audio: {_esc(spec.card.audio_condition)} ({spec.card.snr_db:.0f} dB SNR, {outcome.duration_sec}s)
                   </div>
                 </div>
@@ -177,6 +226,15 @@ def generate_telecom_html_report(
         )
         or '<tr><td colspan="7" class="muted">No dispute tickets recorded in SQLite.</td></tr>'
     )
+    action_rows = (
+        "".join(
+            f"<tr><td><code>{_esc(a['action_id'])}</code></td><td><code>{_esc(a['call_id'])}</code></td>"
+            f"<td><span class='pill'>{_esc(a['action_type'])}</span></td><td>{_esc(a['phone'])}</td>"
+            f"<td><code>{_esc(json.dumps(a['details']))}</code></td><td>{_esc(a['created_at'])}</td></tr>"
+            for a in actions
+        )
+        or '<tr><td colspan="6" class="muted">No NIN/SIM service actions recorded in SQLite.</td></tr>'
+    )
     escalation_rows = (
         "".join(
             f"<tr><td>{e['id']}</td><td><code>{_esc(e['call_id'])}</code></td>"
@@ -204,23 +262,23 @@ def generate_telecom_html_report(
     margin: 0; padding: 28px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: var(--bg); color: var(--text); line-height: 1.5;
   }}
-  .container {{ max-width: 1180px; margin: 0 auto; }}
+  .container {{ max-width: 1220px; margin: 0 auto; }}
   header {{ display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px; }}
   h1 {{ margin: 0; font-size: 1.75rem; color: #f8fafc; }}
   h2 {{ margin: 28px 0 12px; font-size: 1.25rem; color: #f8fafc; }}
-  h3 {{ margin: 0 0 4px; font-size: 1.05rem; }}
+  h3 {{ margin: 0 0 8px; font-size: 1.02rem; }}
   h4 {{ margin: 0 0 8px; font-size: 0.95rem; color: var(--accent); }}
   .subtitle {{ color: var(--muted); font-size: 0.9rem; margin-top: 4px; }}
-  .kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 24px; }}
+  .kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; margin-bottom: 24px; }}
   .kpi {{ background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }}
-  .kpi .k-label {{ font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }}
-  .kpi .k-val {{ font-size: 1.5rem; font-weight: 700; margin-top: 4px; color: #f8fafc; }}
-  table {{ width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 0.88rem; }}
-  th, td {{ padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }}
+  .kpi .k-label {{ font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }}
+  .kpi .k-val {{ font-size: 1.4rem; font-weight: 700; margin-top: 4px; color: #f8fafc; }}
+  table {{ width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 0.86rem; }}
+  th, td {{ padding: 9px 11px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }}
   th {{ background: var(--surface-2); color: #cbd5e1; font-weight: 600; }}
   a {{ color: var(--accent); text-decoration: none; }}
   a:hover {{ text-decoration: underline; }}
-  code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; background: rgba(148,163,184,0.12); padding: 2px 5px; border-radius: 4px; }}
+  code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84em; background: rgba(148,163,184,0.12); padding: 2px 5px; border-radius: 4px; }}
   .card {{ background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }}
   .card-header {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 12px; }}
   .meta {{ font-size: 0.84rem; color: var(--muted); }}
@@ -231,7 +289,7 @@ def generate_telecom_html_report(
   .badge-pass {{ background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }}
   .badge-warn {{ background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }}
   .badge-fail {{ background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }}
-  .pill {{ background: var(--surface-2); padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; }}
+  .pill {{ background: var(--surface-2); padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; }}
   .audio-bar {{ background: var(--surface-2); padding: 12px 14px; border-radius: 8px; margin: 14px 0; }}
   .audio-bar .label {{ font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }}
   audio {{ width: 100%; height: 38px; }}
@@ -268,18 +326,18 @@ def generate_telecom_html_report(
 
   <div class="kpis">
     <div class="kpi"><div class="k-label">Calls Audited</div><div class="k-val">{total_calls}</div></div>
-    <div class="kpi"><div class="k-label">Pass / Strict Pass</div><div class="k-val">{passed_calls}/{total_calls} <span style="font-size:0.85rem;color:var(--muted)">({strict_pass} clean)</span></div></div>
+    <div class="kpi"><div class="k-label">Pass / Clean</div><div class="k-val">{passed_calls}/{total_calls} <span style="font-size:0.82rem;color:var(--muted)">({strict_pass} clean)</span></div></div>
     <div class="kpi"><div class="k-label">Average Score</div><div class="k-val">{avg_score}/100</div></div>
+    <div class="kpi"><div class="k-label">Taxonomy Coverage</div><div class="k-val">{_esc(cov_kpi)}</div></div>
     <div class="kpi"><div class="k-label">Avg Agent Latency</div><div class="k-val">{avg_latency:.0f} ms</div></div>
-    <div class="kpi"><div class="k-label">Avg Noisy STT WER</div><div class="k-val">{avg_wer:.2f}</div></div>
-    <div class="kpi"><div class="k-label">SQLite Writes</div><div class="k-val">{len(tickets)} TKT / {len(escalations)} ESC</div></div>
+    <div class="kpi"><div class="k-label">SQLite Writes</div><div class="k-val">{len(tickets)} TKT / {len(actions)} ACT / {len(escalations)} ESC</div></div>
   </div>
 
   <h2>Simula Evaluation Scorecard</h2>
   <table>
     <thead>
       <tr>
-        <th>Call ID</th><th>Subscriber</th><th>Mood</th><th>Expected Path</th>
+        <th>Call ID</th><th>Subscriber</th><th>Mood</th><th>Expected Path</th><th>Elo</th>
         <th>Verdict</th><th>Score</th><th>Latency</th><th>WER</th><th>SQLite Ground Truth</th>
       </tr>
     </thead>
@@ -287,6 +345,8 @@ def generate_telecom_html_report(
       {"".join(scorecard_rows)}
     </tbody>
   </table>
+
+  {simula_section_html}
 
   <h2>Call-by-Call Audit &amp; Embedded Audio</h2>
   {"".join(call_cards)}
@@ -298,7 +358,13 @@ def generate_telecom_html_report(
     <tbody>{ticket_rows}</tbody>
   </table>
 
-  <h3 class="mt-md">Higher-Up Escalations ({len(escalations)})</h3>
+  <h3 class="mt-md">NIN Linkage &amp; SIM Fraud Actions ({len(actions)})</h3>
+  <table>
+    <thead><tr><th>Action ID</th><th>Call ID</th><th>Type</th><th>Phone</th><th>Details</th><th>Created At</th></tr></thead>
+    <tbody>{action_rows}</tbody>
+  </table>
+
+  <h3 class="mt-md">Higher-Up &amp; Fraud Escalations ({len(escalations)})</h3>
   <table>
     <thead><tr><th>ID</th><th>Call ID</th><th>Phone</th><th>Reason</th><th>Callback</th><th>Created At</th></tr></thead>
     <tbody>{escalation_rows}</tbody>

@@ -19,6 +19,10 @@ from simula_eval.audio.chaos import (
 TTS_PHONETIC_MAP = {
     r"\bNaijaTel\b": "Nigh-jah Tell",
     r"\bnaira\b": "nigh-rah",
+    r"\bNIN\b": "N I N",
+    r"\bNIMC\b": "N I M C",
+    r"\bNCC\b": "N C C",
+    r"\bOTP\b": "O T P",
     r"\bChinedu\b": "Chee-neh-doo",
     r"\bOkafor\b": "Ohkahfor",
     r"\bNgozi\b": "En-go-zee",
@@ -46,13 +50,14 @@ def normalize_for_tts(text: str, max_sentences: int = 2, apply_phonetics: bool =
         cleaned,
     )
 
-    def _space_phone(match: re.Match[str]) -> str:
+    def _space_digits(match: re.Match[str]) -> str:
         d = re.sub(r"\D", "", match.group(0))
         if len(d) == 11:
             return f"{' '.join(d[:4])}, {' '.join(d[4:7])}, {' '.join(d[7:])}"
         return " ".join(d)
 
-    cleaned = re.sub(r"\b0[789]\d[\d\s-]{8,11}\b", _space_phone, cleaned)
+    # Space 11-digit Nigerian phone numbers and 11-digit NIN numbers cleanly
+    cleaned = re.sub(r"\b\d[\d\s-]{9,13}\d\b", _space_digits, cleaned)
 
     if apply_phonetics:
         # Read ticket/reference IDs digit-by-digit (e.g. TKT-23574 -> T K T, 2 3 5 7 4)
@@ -114,6 +119,12 @@ def _load_or_synth_ambient(
         rumble = sosfiltfilt(sos_low, white) + 0.30 * sosfiltfilt(sos_mid, white)
         sway = 0.85 + 0.15 * np.sin(np.linspace(0, 5.0 * np.pi, num_samples, dtype=np.float32))
         return (rumble * sway).astype(np.float32)
+
+    if condition == "generator_hum":
+        t = np.linspace(0, num_samples / float(sr), num_samples, dtype=np.float32)
+        hum = 0.55 * np.sin(2 * np.pi * 100.0 * t) + 0.35 * np.sin(2 * np.pi * 200.0 * t)
+        sos = butter(2, [90.0, 700.0], btype="bandpass", fs=sr, output="sos")
+        return (hum + 0.45 * sosfiltfilt(sos, white)).astype(np.float32)
 
     sos = butter(2, [120.0, 900.0], btype="bandpass", fs=sr, output="sos")
     return sosfiltfilt(sos, white).astype(np.float32)

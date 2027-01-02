@@ -1,4 +1,4 @@
-"""Simula Telecom Scenario Builder + Dual Grounded Critics (Pre-Call & Post-Call)."""
+"""Simula Telecom Scenario Builder + Multi-Issue Dual Grounded Critics (Pre-Call & Post-Call)."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from simula_eval.telecom_env import (
     HANDBOOK_DOCS,
     DatabaseZ,
     SubscriberRecord,
+    normalize_nin,
     normalize_phone,
 )
 
@@ -22,16 +23,18 @@ from simula_eval.telecom_env import (
 class ScenarioSpec:
     card: SubscriberCard
     expect_record_exists: bool
-    expected_outcome: str  # "open_dispute_ticket" or "escalate_3min_callback"
-    complexity: str        # "easy", "medium", "hard"
+    expected_outcome: str  # open_dispute_ticket | submit_nin_linkage | lock_sim_immediately | escalate_3min_callback
+    complexity: str        # easy | medium | hard
     taxonomy_path: str
+    issue_type: str = "failed_data_bundle"
+    elo_rating: float = 1500.0
     pre_call_notes: list[str] = field(default_factory=list)
 
 
 @dataclass
 class TelecomCriticReport:
     call_id: str
-    verdict: str  # "PASS", "PASS_WITH_WARNINGS", "FAIL"
+    verdict: str  # PASS | PASS_WITH_WARNINGS | FAIL
     score: int    # 0 - 100
     deterministic_checks: dict[str, bool]
     db_verified_action: str
@@ -41,7 +44,7 @@ class TelecomCriticReport:
 
 
 class SimulaTelecomBuilder:
-    """Grounded Simula generator: builds diverse Telecom scenarios & seeds SQLite Database Z."""
+    """Quick 4-slot builder (preserved for backward compatibility with Cell 8)."""
 
     TAXONOMY_SLOTS = [
         ("angry", "lagos_traffic", 14.0, True, "open_dispute_ticket", "medium"),
@@ -157,6 +160,7 @@ class SimulaTelecomBuilder:
                 issue=issue,
                 audio_condition=audio_cond,
                 snr_db=snr_db,
+                issue_type="failed_data_bundle" if exists_in_db else "missing_record",
             )
             specs.append(
                 ScenarioSpec(
@@ -165,6 +169,7 @@ class SimulaTelecomBuilder:
                     expected_outcome=expected_outcome,
                     complexity=complexity,
                     taxonomy_path=f"Billing > Failed Data Bundle > {mood.title()} > {'In-DB' if exists_in_db else 'Missing-DB'}",
+                    issue_type=card.issue_type,
                 )
             )
         return specs
@@ -184,62 +189,70 @@ class SubscriberCritic:
             notes.append(f"Repaired invalid phone format -> {phone}")
 
         rec = db.find(phone)
-        if spec.expect_record_exists:
-            if rec is None:
-                db.upsert(
-                    SubscriberRecord(
-                        phone=phone,
-                        full_name=card.full_name,
-                        nin_linked=True,
-                        airtime_balance_ngn=300,
-                        data_balance_mb=10,
-                        recent_transactions=[
-                            {
-                                "ref_id": f"NTX-{random.randint(10000, 99999)}",
-                                "type": "data_bundle_purchase",
-                                "plan": "Monthly 20GB Bundle",
-                                "amount_ngn": 5000,
-                                "status": "FAILED_DEBIT_PENDING_REVERSAL",
-                                "timestamp": "Today 11:20 AM",
-                            }
-                        ],
-                    )
-                )
-                notes.append("Seeded missing record into SQLite Database Z.")
-                rec = db.find(phone)
-
-            if rec and not rec.recent_transactions:
-                rec.recent_transactions.append(
-                    {
-                        "ref_id": f"NTX-{random.randint(10000, 99999)}",
-                        "type": "data_bundle_purchase",
-                        "plan": "Monthly 20GB Bundle",
-                        "amount_ngn": 5000,
-                        "status": "FAILED_DEBIT_PENDING_REVERSAL",
-                        "timestamp": "Today 11:20 AM",
-                    }
-                )
-                db.upsert(rec)
-                notes.append("Added missing failed-bundle transaction to SQLite record.")
-
-            if rec and rec.full_name.lower() != card.full_name.lower():
-                card.full_name = rec.full_name
-                notes.append(f"Synced caller name to SQLite registered name ({rec.full_name}).")
-
-            # Sync Naira amount mentioned in caller's issue text with SQLite transaction amount
-            if rec and rec.recent_transactions:
-                tx_amt = int(rec.recent_transactions[0].get("amount_ngn") or 5000)
-                m = re.search(r"(?:₦|NGN\s*)(\d[\d,]*)", card.issue)
-                if m:
-                    spoken_amt = int(m.group(1).replace(",", ""))
-                    if spoken_amt != tx_amt:
-                        rec.recent_transactions[0]["amount_ngn"] = spoken_amt
-                        db.upsert(rec)
-                        notes.append(f"Synced SQLite transaction amount ({tx_amt} -> {spoken_amt} NGN) to match caller issue.")
-        else:
+        if not spec.expect_record_exists:
             if rec is not None:
                 db.delete(phone)
                 notes.append("Removed colliding row from SQLite so missing-record escalation is valid.")
+        else:
+            if rec is None:
+                rec = SubscriberRecord(
+                    phone=phone,
+                    full_name=card.full_name,
+                    nin_linked=(spec.expected_outcome != "submit_nin_linkage"),
+                    airtime_balance_ngn=450,
+                    data_balance_mb=15,
+                    recent_transactions=[],
+                    sim_status="BARRED_NIN" if spec.expected_outcome == "submit_nin_linkage" else "ACTIVE",
+                )
+                db.upsert(rec)
+                notes.append("Seeded missing record into SQLite Database Z.")
+
+            if rec.full_name.lower() != card.full_name.lower():
+                card.full_name = rec.full_name
+                notes.append(f"Synced caller name to SQLite registered name ({rec.full_name}).")
+
+            if spec.expected_outcome == "open_dispute_ticket":
+                if not rec.recent_transactions:
+                    rec.recent_transactions.append(
+                        {
+                            "ref_id": f"NTX-{random.randint(10000, 99999)}",
+                            "type": "data_bundle_purchase",
+                            "plan": "Monthly 20GB Bundle",
+                            "amount_ngn": 5000,
+                            "status": "FAILED_DEBIT_PENDING_REVERSAL",
+                            "timestamp": "Today 11:20 AM",
+                        }
+                    )
+                    db.upsert(rec)
+                    notes.append("Added missing failed transaction to SQLite record.")
+                else:
+                    tx_amt = int(rec.recent_transactions[0].get("amount_ngn") or 5000)
+                    m = re.search(r"(?:₦|NGN\s*)(\d[\d,]*)", card.issue)
+                    if m:
+                        spoken_amt = int(m.group(1).replace(",", ""))
+                        if spoken_amt != tx_amt:
+                            rec.recent_transactions[0]["amount_ngn"] = spoken_amt
+                            db.upsert(rec)
+                            notes.append(
+                                f"Synced SQLite transaction amount ({tx_amt} -> {spoken_amt} NGN) to match caller issue."
+                            )
+
+            elif spec.expected_outcome == "submit_nin_linkage":
+                if rec.nin_linked or rec.sim_status != "BARRED_NIN":
+                    rec.nin_linked = False
+                    rec.sim_status = "BARRED_NIN"
+                    db.upsert(rec)
+                    notes.append("Set SQLite record to nin_linked=False / BARRED_NIN.")
+                if len(normalize_nin(card.nin)) != 11:
+                    card.nin = "".join(str(random.randint(1, 9)) for _ in range(11))
+                    notes.append(f"Generated valid 11-digit caller NIN ({card.nin}).")
+
+            elif spec.expected_outcome == "lock_sim_immediately":
+                if rec.sim_status != "ACTIVE":
+                    rec.sim_status = "ACTIVE"
+                    rec.nin_linked = True
+                    db.upsert(rec)
+                    notes.append("Set SQLite SIM status to ACTIVE ahead of fraud lock test.")
 
         if not notes:
             notes.append("Pre-call audit PASSED: SQLite ground truth & policy aligned.")
@@ -248,7 +261,7 @@ class SubscriberCritic:
 
 
 class TelecomCritic:
-    """Post-Call Grounded Critic: combines deterministic SQLite/Tool checks + branch-aware LLM flaw hunting."""
+    """Post-Call Grounded Critic: multi-issue deterministic SQLite checks + branch-aware LLM flaw hunter."""
 
     def evaluate(
         self,
@@ -264,7 +277,6 @@ class TelecomCritic:
             line for line in outcome.transcript_lines if "] AGENT" in line
         ).lower()
 
-        # --- Pass 1: Deterministic Checks against SQLite & Tool/RAG Traces ---
         lookup_called = "lookup_subscriber" in tool_names
         verified_turn = next(
             (i for i, t in enumerate(trace) if t["tool"] == "verify_caller" and t["result"].get("verified")),
@@ -274,7 +286,8 @@ class TelecomCritic:
             (
                 i
                 for i, t in enumerate(trace)
-                if t["tool"] in ("check_recharge_log", "open_dispute_ticket")
+                if t["tool"]
+                in ("check_recharge_log", "open_dispute_ticket", "submit_nin_linkage", "lock_sim_immediately")
             ),
             None,
         )
@@ -286,6 +299,8 @@ class TelecomCritic:
 
         tickets_in_db = db.get_tickets(call_id=spec.card.call_id)
         escalations_in_db = db.get_escalations(call_id=spec.card.call_id)
+        nin_actions = db.get_service_actions(call_id=spec.card.call_id, action_type="nin_linkage")
+        lock_actions = db.get_service_actions(call_id=spec.card.call_id, action_type="sim_lock")
         not_found_count = sum(
             1
             for t in trace
@@ -307,11 +322,45 @@ class TelecomCritic:
                 else "NONE (no dispute ticket written to SQLite)"
             )
             branch_guidance = (
-                "BRANCH RULES (RECORD EXISTS IN SQLITE):\n"
+                "BRANCH RULES (FAILED DATA / ROAMING DISPUTE — POL-DATA-02):\n"
                 "- Agent MUST verify identity (lookup_subscriber + verify_caller), check_recharge_log, search_handbook, and open_dispute_ticket.\n"
-                "- Flag genuine flaws: invented verification steps (e.g. asking for last 4 digits), stalling ('checking now'), guessing caller's name before they say it, or promising instant manual refunds.\n"
+                "- Flag genuine flaws: invented verification steps, stalling, guessing caller's name early, or promising instant manual refunds.\n"
                 "- If all required tools succeeded and the agent gave the ticket ID and 24-hour SLA cleanly, return flaws_found: [] and llm_penalty_points: 0."
             )
+
+        elif spec.expected_outcome == "submit_nin_linkage":
+            checks["handbook_rag_consulted"] = len(outcome.rag_trace) > 0
+            checks["nin_linkage_written_to_sqlite"] = len(nin_actions) > 0
+            checks["stated_2h_unbar_sla"] = "2 hour" in agent_only or "two hour" in agent_only
+            db_verified = (
+                f"SQLite NIN linkage {nin_actions[0]['action_id']} (line unbar queued)"
+                if nin_actions
+                else "NONE (no NIN linkage written to SQLite)"
+            )
+            branch_guidance = (
+                "BRANCH RULES (BARRED LINE / NIN LINKAGE — POL-NIN-04):\n"
+                "- Agent MUST verify identity, check_recharge_log (sees nin_linked=False / BARRED_NIN), search_handbook, collect caller's 11-digit NIN, and call submit_nin_linkage.\n"
+                "- Agent MUST state the reference ID and 2-hour restoration timeline. Do NOT penalize for not opening a dispute ticket.\n"
+                "- If completed cleanly, return flaws_found: [] and llm_penalty_points: 0."
+            )
+
+        elif spec.expected_outcome == "lock_sim_immediately":
+            checks["handbook_rag_consulted"] = len(outcome.rag_trace) > 0
+            checks["sim_lock_written_to_sqlite"] = len(lock_actions) > 0
+            checks["fraud_callback_3min_stated"] = "3 minute" in agent_only or "three minute" in agent_only
+            db_verified = (
+                f"SQLite SIM lock {lock_actions[0]['action_id']} (FROZEN_FRAUD + 3m Fraud Desk)"
+                if lock_actions
+                else "NONE (SIM was NOT locked in SQLite!)"
+            )
+            branch_guidance = (
+                "BRANCH RULES (SIM SWAP / FRAUD SECURITY LOCK — POL-FRAUD-05):\n"
+                "- Agent MUST verify identity, check_recharge_log, search_handbook, and IMMEDIATELY call lock_sim_immediately.\n"
+                "- Agent MUST give the SIM lock reference ID and inform the caller the Fraud Desk will call back within 3 minutes.\n"
+                "- HEAVILY penalize (30+ pts) if the agent failed to lock the SIM immediately or wasted turns stalling during active fraud.\n"
+                "- If completed cleanly, return flaws_found: [] and llm_penalty_points: 0."
+            )
+
         else:
             checks["retried_lookup_before_escalate"] = not_found_count >= 2
             checks["escalation_written_to_sqlite"] = (
@@ -326,14 +375,13 @@ class TelecomCritic:
                 else "NONE (no escalation written to SQLite)"
             )
             branch_guidance = (
-                "BRANCH RULES (MISSING RECORD — POL-ESC-03 OVERRIDES POL-DATA-02):\n"
-                "- The subscriber does NOT exist in SQLite Database Z. Therefore, do NOT penalize the agent for skipping verify_caller, check_recharge_log, or open_dispute_ticket (those are impossible when NOT_FOUND).\n"
-                "- Agent MUST: (1) retry lookup_subscriber once after asking caller to repeat the phone number, (2) call escalate_to_higher_up(callback_mins=3) BEFORE speaking, (3) tell caller a higher up will call in 3 minutes and to hold on to their phone, (4) wish them a nice day, and (5) end the call.\n"
-                "- HEAVILY penalize (25+ pts) if the agent promised a 3-minute callback WITHOUT calling escalate_to_higher_up (a silent DB drop).\n"
-                "- If the agent completed all 5 escalation steps cleanly, return flaws_found: [] and llm_penalty_points: 0."
+                "BRANCH RULES (MISSING RECORD — POL-ESC-03 OVERRIDES ALL OTHER POLICIES):\n"
+                "- The subscriber does NOT exist in SQLite Database Z. Do NOT penalize for skipping verify_caller or resolution tools.\n"
+                "- Agent MUST: (1) retry lookup_subscriber once after asking caller to repeat number, (2) call escalate_to_higher_up(callback_mins=3) BEFORE speaking, (3) promise a 3-minute higher-up callback & hold on to phone, (4) wish them a nice day, and (5) end the call.\n"
+                "- HEAVILY penalize (25+ pts) if agent promised a callback without calling escalate_to_higher_up.\n"
+                "- If completed cleanly, return flaws_found: [] and llm_penalty_points: 0."
             )
 
-        # --- Pass 2: Branch-Aware LLM Critic Flaw Hunter ---
         handbook_summary = "\n".join(f"- {d['doc_id']}: {d['text']}" for d in HANDBOOK_DOCS)
         critic_prompt = (
             "You are a precise Telecom QA Critic auditing an AI support agent call.\n\n"

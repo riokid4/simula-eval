@@ -1,4 +1,4 @@
-"""Conversational Two-Agent Telecom Call Loop with Database Z Tools & [END_CALL] hangup."""
+"""Conversational Two-Agent Telecom Call Loop supporting multi-issue Database Z tools & [END_CALL]."""
 
 from __future__ import annotations
 
@@ -30,6 +30,9 @@ class SubscriberCard:
     audio_condition: str = "lagos_traffic"
     snr_db: float = 14.0
     max_turns: int = 10
+    issue_type: str = "failed_data_bundle"
+    nin: str = ""
+    complication: str = ""
 
 
 @dataclass
@@ -60,6 +63,8 @@ AVAILABLE TOOLS:
 - check_recharge_log: {"phone": "<11_digit_phone>"}
 - search_handbook: {"query": "<policy_topic>"}
 - open_dispute_ticket: {"phone": "<11_digit_phone>", "amount_ngn": <amount_integer>, "ref_id": "<transaction_ref_id>"}
+- submit_nin_linkage: {"phone": "<11_digit_phone>", "nin": "<11_digit_nin>"}
+- lock_sim_immediately: {"phone": "<11_digit_phone>", "reason": "<fraud_or_sim_swap_reason>"}
 - escalate_to_higher_up: {"phone": "<11_digit_phone>", "reason": "<reason>", "callback_mins": 3}
 
 STRICT WORKFLOW:
@@ -70,30 +75,40 @@ STRICT WORKFLOW:
    - On 1st NOT_FOUND (Misses: 1): politely ask the caller once to repeat their phone number slowly.
    - On 2nd NOT_FOUND (Misses: 2): DO NOT speak yet! First emit ONLY {"tool": "escalate_to_higher_up", "args": {"phone": "<phone>", "reason": "Record not found", "callback_mins": 3}}.
    - ONLY AFTER escalate_to_higher_up returns ESCALATED, speak: "I could not find your record, so I am transferring your case to a higher up who will call you in 3 minutes. Please hold on to your phone, and have a nice day." with "end_call": true.
-5. Once lookup_subscriber returns FOUND and you have the caller's name, IMMEDIATELY run the remaining tools one by one BEFORE speaking to the caller:
-   verify_caller -> check_recharge_log -> search_handbook -> open_dispute_ticket.
+5. Once lookup_subscriber returns FOUND and you have the caller's name, IMMEDIATELY run tools one by one BEFORE speaking:
+   verify_caller -> check_recharge_log -> search_handbook (with caller's issue topic) -> resolution tool:
+   - Failed data bundle or roaming overcharge: call open_dispute_ticket, then give ticket ID and state reversal takes up to 24 hours.
+   - Barred line / unlinked NIN (nin_linked=false): if caller hasn't given their 11-digit NIN yet, ask for their 11-digit NIN; once given, call submit_nin_linkage, give the reference ID, and state line restoration takes up to 2 hours.
+   - Unauthorized SIM swap / stolen phone / bank OTP fraud: IMMEDIATELY call lock_sim_immediately, give the lock reference ID, and state the Fraud Desk will call back within 3 minutes.
    Do NOT invent extra verification steps (like asking for the last 4 digits of a phone number).
-   Only AFTER open_dispute_ticket succeeds, speak to the caller with their ticket ID and explain that reversal takes up to 24 hours.
 6. NEVER say "I am checking now" or "please wait". Always execute the tool first, then speak the result!
-7. After giving the ticket ID, once the caller says thanks/goodbye, say a short polite goodbye with "end_call": true.
+7. Once resolved and the caller says thanks/goodbye (or after a SIM lock / escalation confirmation), say a short polite goodbye with "end_call": true.
 """
 
 
 def _subscriber_system_prompt(card: SubscriberCard) -> str:
+    nin_line = f"Your 11-digit NIN: {card.nin}\n" if card.nin else ""
+    complication_line = (
+        f"- Extra Situation / Complication: {card.complication}\n"
+        if card.complication
+        else ""
+    )
     return (
         f"You are a REAL Nigerian phone subscriber calling NaijaTel support.\n"
         f"Your Name: {card.full_name}\n"
         f"Your Phone Number: {card.phone}\n"
+        f"{nin_line}"
         f"Your Issue: {card.issue}\n"
         f"Your Hidden Mood: {card.mood_word.upper()}\n\n"
         "HOW TO ACT LIKE A REAL PERSON:\n"
         f"- Show your '{card.mood_word}' mood through tone and word choice. NEVER say the word '{card.mood_word}' out loud.\n"
         "- Speak in 1 short, natural sentence (under 18 words). Say 'five thousand naira', never '5k'.\n"
         "- NEVER repeat the exact same sentence you already said earlier in the call.\n"
-        "- On Turn 1, state your complaint without volunteering your name or phone number.\n"
-        "- When the agent asks for your phone number or name, give them clearly.\n"
-        "- If the agent stalls twice without giving you a ticket or real update, lose patience, say you are hanging up, and add [END_CALL].\n"
-        "- Once the agent gives you a ticket number or promises a 3-minute senior callback, say a brief goodbye and add [END_CALL] at the very end."
+        "- On Turn 1, state your complaint without volunteering your name, phone number, or NIN.\n"
+        "- When the agent asks for your phone number, name, or 11-digit NIN, give them clearly.\n"
+        f"{complication_line}"
+        "- If the agent stalls twice without giving you a ticket, reference ID, or real update, lose patience, say you are hanging up, and add [END_CALL].\n"
+        "- Once the agent gives you a ticket/reference ID (with a timeline) or promises a 3-minute senior/fraud callback, say a brief goodbye and add [END_CALL] at the very end."
     )
 
 
@@ -103,18 +118,26 @@ def _agent_screen_status(toolkit: TelecomToolkit) -> str:
         for t in toolkit.tool_trace
         if t["tool"] == "lookup_subscriber" and t["result"].get("status") == "FOUND"
     ]
-    log_checked = any(
-        t["tool"] == "check_recharge_log" and "error" not in t["result"]
-        for t in toolkit.tool_trace
+    log_entry = next(
+        (
+            t["result"]
+            for t in reversed(toolkit.tool_trace)
+            if t["tool"] == "check_recharge_log" and "error" not in t["result"]
+        ),
+        None,
     )
+    log_checked = log_entry is not None
     handbook_checked = len(toolkit.rag_trace) > 0
-    tickets = [
-        t["result"].get("ticket_id")
-        for t in toolkit.tool_trace
-        if t["tool"] == "open_dispute_ticket" and t["result"].get("status") == "TICKET_OPENED"
-    ]
     phone_loaded = found_phones[-1] if found_phones else "NONE"
     verified = bool(toolkit.verified_phones)
+
+    account_flags = ""
+    if log_entry:
+        account_flags = (
+            f" | SIM: {log_entry.get('sim_status', 'ACTIVE')}"
+            f" | NIN_Linked: {log_entry.get('nin_linked', True)}"
+            f" | Txns: {len(log_entry.get('recent_transactions', []))}"
+        )
 
     if toolkit.escalated:
         next_hint = "ESCALATED logged! Now deliver the 3-minute callback goodbye (include 'have a nice day') with end_call=true."
@@ -127,16 +150,21 @@ def _agent_screen_status(toolkit: TelecomToolkit) -> str:
     elif not log_checked:
         next_hint = f"Caller verified! Call check_recharge_log for {phone_loaded} NOW before speaking."
     elif not handbook_checked:
-        next_hint = "Recharge log loaded! Call search_handbook NOW before speaking."
-    elif not tickets:
-        next_hint = "Policy loaded! Call open_dispute_ticket NOW before speaking."
+        next_hint = "Account log loaded! Call search_handbook with the caller's issue topic NOW before speaking."
+    elif toolkit.resolved_action:
+        next_hint = f"Action {toolkit.resolved_action} is complete! Give the caller the confirmation ID and SLA clearly."
     else:
-        next_hint = f"Ticket {tickets[-1]} is open! Give the caller the ticket ID and 24-hour reversal timeline."
+        next_hint = (
+            "Policy loaded! Execute the matching resolution tool NOW "
+            "(open_dispute_ticket for failed debit, lock_sim_immediately for SIM swap/fraud, "
+            "or ask for 11-digit NIN then call submit_nin_linkage for barred NIN)."
+        )
 
     return (
         f"[AGENT SCREEN] Phone: {phone_loaded} | Verified: {verified} | "
         f"Misses: {toolkit.lookup_misses} | Escalated: {toolkit.escalated} | "
-        f"Log: {log_checked} | Handbook: {handbook_checked} | Ticket: {tickets[-1] if tickets else 'NONE'}\n"
+        f"Log: {log_checked}{account_flags} | Handbook: {handbook_checked} | "
+        f"Resolved: {toolkit.resolved_action or 'NONE'}\n"
         f"[SCREEN TIP] {next_hint}"
     )
 
@@ -150,7 +178,7 @@ def _telecom_agent_turn(
     """Run up to 6 internal Database Z / RAG tool hops, then return (spoken_reply, end_call, latency_ms)."""
     total_ms = 0.0
     for _ in range(7):
-        raw, ms = target_llm.chat(agent_messages, temperature=0.1, max_tokens=260)
+        raw, ms = target_llm.chat(agent_messages, temperature=0.1, max_tokens=280)
         total_ms += ms
         raw = raw.strip()
 
